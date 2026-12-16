@@ -2,7 +2,11 @@ import { StrictMode } from "react";
 
 import { createRoot } from "react-dom/client";
 
+import { Provider } from "react-redux";
+
 import { BrowserRouter } from "react-router-dom";
+
+import store from "./app/store";
 
 import { AuthProvider } from "./features/auth/AuthContext";
 
@@ -16,14 +20,16 @@ import "./index.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <AuthInterceptor />
+    <Provider store={store}>
+      <BrowserRouter>
+        <AuthProvider>
+          <AuthInterceptor />
 
-        <App />
-      </AuthProvider>
+          <App />
+        </AuthProvider>
 
-      <AppToaster />
-    </BrowserRouter>
+        <AppToaster />
+      </BrowserRouter>
+    </Provider>
   </StrictMode>,
 );
