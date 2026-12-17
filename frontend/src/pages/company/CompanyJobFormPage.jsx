@@ -150,6 +150,15 @@ const convertFormDataToPayload = (formData) => {
   };
 };
 
+const normalizeThunkError = (error) => {
+  if (error?.response || error?.request) return getApiError(error);
+  return {
+    statusCode: error?.statusCode ?? null,
+    message: error?.message || "The request could not be completed.",
+    errors: error?.errors || [],
+  };
+};
+
 const CompanyJobFormPage = () => {
   const { jobId } = useParams();
 
@@ -220,7 +229,7 @@ const CompanyJobFormPage = () => {
           return;
         }
 
-        const normalizedError = getApiError(error?.message ? error : error?.payload || error);
+        const normalizedError = normalizeThunkError(error);
 
         if (isCompanyProfileMissingError(normalizedError)) {
           setIsCompanyMissing(true);
