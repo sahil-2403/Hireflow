@@ -2,12 +2,16 @@ import { useEffect } from "react";
 
 import apiClient from "../../api/apiClient";
 import { refreshSession } from "../../api/auth.api";
-import useAuth from "../../hooks/useAuth";
+import { useAppDispatch } from "../../app/hooks";
+import { bootstrapAuth } from "./authThunks";
+import { clearCredentials } from "./authSlice";
 
 const AuthInterceptor = ({ children }) => {
-  const { signOut } = useAuth();
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
+    dispatch(bootstrapAuth());
+
     const responseInterceptor = apiClient.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -32,7 +36,7 @@ const AuthInterceptor = ({ children }) => {
             await refreshSession();
             return apiClient(originalRequest);
           } catch (refreshError) {
-            signOut();
+            dispatch(clearCredentials());
             return Promise.reject(refreshError);
           }
         }
@@ -44,7 +48,7 @@ const AuthInterceptor = ({ children }) => {
     return () => {
       apiClient.interceptors.response.eject(responseInterceptor);
     };
-  }, [signOut]);
+  }, [dispatch]);
 
   return children;
 };
