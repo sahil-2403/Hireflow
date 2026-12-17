@@ -14,10 +14,11 @@ import {
   UserRound,
 } from "lucide-react";
 
+import { useAppDispatch } from "../../app/hooks";
 import {
-  generateCandidateResumeInsights,
-  getCandidateResumeInsights,
-} from "../../api/ai.api";
+  fetchCandidateResumeInsights,
+  generateCandidateInsights,
+} from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
@@ -446,6 +447,7 @@ const InsightsLoading = () => {
 };
 
 const CandidateResumeInsightsCard = ({ hasResume, resumeUrl }) => {
+  const dispatch = useAppDispatch();
   const [pageStatus, setPageStatus] = useState("loading");
 
   const [analysis, setAnalysis] = useState(null);
@@ -477,7 +479,7 @@ const CandidateResumeInsightsCard = ({ hasResume, resumeUrl }) => {
          */
         setIsResultOpen(false);
 
-        const result = await getCandidateResumeInsights();
+        const result = await dispatch(fetchCandidateResumeInsights()).unwrap();
 
         if (shouldIgnore) {
           return;
@@ -495,7 +497,7 @@ const CandidateResumeInsightsCard = ({ hasResume, resumeUrl }) => {
           return;
         }
 
-        const normalizedError = getApiError(error);
+        const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
         setErrorMessage(normalizedError.message);
 
@@ -524,7 +526,7 @@ const CandidateResumeInsightsCard = ({ hasResume, resumeUrl }) => {
     try {
       setIsGenerating(true);
 
-      const result = await generateCandidateResumeInsights();
+      const result = await dispatch(generateCandidateInsights()).unwrap();
 
       setAnalysis(result.data.analysis);
 
