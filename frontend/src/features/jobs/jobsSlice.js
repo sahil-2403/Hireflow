@@ -1,6 +1,10 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 import { fetchPublicJobs, fetchRecommendedJobs } from "./jobsThunks";
+import {
+  fetchPublicJobDetails,
+  fetchRecommendedJobMatch,
+} from "./jobDetailsThunks";
 
 const initialState = {
   list: {
@@ -9,6 +13,8 @@ const initialState = {
     error: "",
     recommendedMode: false,
   },
+  detail: { jobId: null, data: null, status: "idle", error: "" },
+  match: { jobId: null, data: null, status: "idle", error: "" },
 };
 
 const jobsSlice = createSlice({
@@ -17,6 +23,9 @@ const jobsSlice = createSlice({
   reducers: {
     clearJobList: (state) => {
       state.list = initialState.list;
+    },
+    clearJobMatch: (state) => {
+      state.match = initialState.match;
     },
   },
   extraReducers: (builder) => {
@@ -41,10 +50,54 @@ const jobsSlice = createSlice({
 
     addListCases(fetchPublicJobs, false);
     addListCases(fetchRecommendedJobs, true);
+
+    builder
+      .addCase(fetchPublicJobDetails.pending, (state, action) => {
+        state.detail = {
+          jobId: action.meta.arg,
+          data: state.detail.jobId === action.meta.arg ? state.detail.data : null,
+          status: "loading",
+          error: "",
+        };
+      })
+      .addCase(fetchPublicJobDetails.fulfilled, (state, action) => {
+        if (state.detail.jobId !== action.payload.jobId) return;
+        state.detail.data = action.payload.job;
+        state.detail.status = "success";
+        state.detail.error = "";
+      })
+      .addCase(fetchPublicJobDetails.rejected, (state, action) => {
+        const jobId = action.payload?.jobId || action.meta.arg;
+        if (state.detail.jobId !== jobId) return;
+        state.detail.data = null;
+        state.detail.status = "error";
+        state.detail.error = action.payload?.message || "Unable to load this job.";
+      })
+      .addCase(fetchRecommendedJobMatch.pending, (state, action) => {
+        state.match = {
+          jobId: action.meta.arg,
+          data: state.match.jobId === action.meta.arg ? state.match.data : null,
+          status: "loading",
+          error: "",
+        };
+      })
+      .addCase(fetchRecommendedJobMatch.fulfilled, (state, action) => {
+        if (state.match.jobId !== action.payload.jobId) return;
+        state.match.data = action.payload.match;
+        state.match.status = "success";
+        state.match.error = "";
+      })
+      .addCase(fetchRecommendedJobMatch.rejected, (state, action) => {
+        const jobId = action.payload?.jobId || action.meta.arg;
+        if (state.match.jobId !== jobId) return;
+        state.match.data = null;
+        state.match.status = "error";
+        state.match.error = action.payload?.message || "Unable to load job match.";
+      });
   },
 });
 
-export const { clearJobList } = jobsSlice.actions;
+export const { clearJobList, clearJobMatch } = jobsSlice.actions;
 
 export const selectJobList = (state) => state.jobs.list;
 
