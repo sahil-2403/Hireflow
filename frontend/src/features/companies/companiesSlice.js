@@ -1,5 +1,8 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+import isCompanyOwnerProfileMissingError from "../../utils/isCompanyOwnerProfileMissingError";
+import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingError";
+
 import {
   changeCompanyRecruiterStatus,
   createCompanyRecruiter,
@@ -64,7 +67,6 @@ const companiesSlice = createSlice({
 
     addRequestCases(fetchCompanyRecruiters, "recruiters");
     addRequestCases(fetchMyCompanyMemberProfile, "memberProfile");
-    addRequestCases(saveMyCompanyMemberProfile, "memberProfile", (payload) => payload.data);
 
     builder
       .addCase(fetchMyCompany.pending, (state, action) => {
@@ -84,6 +86,33 @@ const companiesSlice = createSlice({
         state.profile.status = action.payload?.statusCode === 404 ? "missing" : "error";
         state.profile.error = action.payload || { message: "Unable to load company profile." };
         state.profile.currentRequestId = null;
+      })
+      .addCase(fetchMyCompanyMemberProfile.pending, (state, action) => {
+        state.memberProfile.status = "loading";
+        state.memberProfile.error = null;
+        state.memberProfile.currentRequestId = action.meta.requestId;
+      })
+      .addCase(fetchMyCompanyMemberProfile.fulfilled, (state, action) => {
+        if (state.memberProfile.currentRequestId !== action.meta.requestId) return;
+        state.memberProfile.data = action.payload;
+        state.memberProfile.status = "success";
+        state.memberProfile.error = null;
+        state.memberProfile.currentRequestId = null;
+      })
+      .addCase(fetchMyCompanyMemberProfile.rejected, (state, action) => {
+        if (state.memberProfile.currentRequestId !== action.meta.requestId) return;
+        state.memberProfile.status = isCompanyProfileMissingError(action.payload)
+          ? "company-missing"
+          : isCompanyOwnerProfileMissingError(action.payload)
+            ? "missing"
+            : "error";
+        state.memberProfile.error = action.payload || { message: "Unable to load member profile." };
+        state.memberProfile.currentRequestId = null;
+      })
+      .addCase(saveMyCompanyMemberProfile.fulfilled, (state, action) => {
+        state.memberProfile.data = action.payload.data;
+        state.memberProfile.status = "success";
+        state.memberProfile.error = null;
       })
       .addCase(saveMyCompanyProfile.fulfilled, (state, action) => {
         state.profile.data = action.payload.data;
