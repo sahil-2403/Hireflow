@@ -27,6 +27,7 @@ const initialState = {
     data: null,
     status: "idle",
     error: null,
+    requestId: null,
   },
 };
 
@@ -64,19 +65,24 @@ const aiSlice = createSlice({
     });
 
     builder
-      .addCase(generateJobPostSuggestions.pending, (state) => {
+      .addCase(generateJobPostSuggestions.pending, (state, action) => {
         state.jobPostSuggestions.status = "loading";
         state.jobPostSuggestions.error = null;
+        state.jobPostSuggestions.requestId = action.meta.requestId;
       })
       .addCase(generateJobPostSuggestions.fulfilled, (state, action) => {
+        if (state.jobPostSuggestions.requestId !== action.meta.requestId) return;
         state.jobPostSuggestions.data = action.payload;
         state.jobPostSuggestions.status = "success";
         state.jobPostSuggestions.error = null;
+        state.jobPostSuggestions.requestId = null;
       })
       .addCase(generateJobPostSuggestions.rejected, (state, action) => {
+        if (state.jobPostSuggestions.requestId !== action.meta.requestId) return;
         state.jobPostSuggestions.status = "error";
         state.jobPostSuggestions.error =
           action.payload || { message: "Unable to generate job-post suggestions." };
+        state.jobPostSuggestions.requestId = null;
       });
   },
 });
