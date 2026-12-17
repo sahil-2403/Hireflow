@@ -1,8 +1,28 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-import { generateJobPostSuggestions } from "./aiThunks";
+import {
+  fetchCandidateResumeInsights,
+  generateApplicationInterviewKit,
+  generateApplicationReview,
+  generateCandidateInsights,
+  generateJobCandidateComparison,
+  generateJobPostSuggestions,
+  generateJobResumeFit,
+  generateJobShortlist,
+} from "./aiThunks";
+
+const aiOperations = [
+  fetchCandidateResumeInsights,
+  generateApplicationInterviewKit,
+  generateApplicationReview,
+  generateCandidateInsights,
+  generateJobCandidateComparison,
+  generateJobResumeFit,
+  generateJobShortlist,
+];
 
 const initialState = {
+  operations: {},
   jobPostSuggestions: {
     data: null,
     status: "idle",
@@ -19,6 +39,30 @@ const aiSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
+    aiOperations.forEach((operation) => {
+      builder
+        .addCase(operation.pending, (state, action) => {
+          const key = operation.typePrefix;
+          state.operations[key] = {
+            status: "loading",
+            error: null,
+            requestId: action.meta.requestId,
+          };
+        })
+        .addCase(operation.fulfilled, (state, action) => {
+          const key = operation.typePrefix;
+          if (state.operations[key]?.requestId !== action.meta.requestId) return;
+          state.operations[key].status = "success";
+        })
+        .addCase(operation.rejected, (state, action) => {
+          const key = operation.typePrefix;
+          if (state.operations[key]?.requestId !== action.meta.requestId) return;
+          state.operations[key].status = "error";
+          state.operations[key].error =
+            action.payload || { message: action.error.message || "AI request failed." };
+        });
+    });
+
     builder
       .addCase(generateJobPostSuggestions.pending, (state) => {
         state.jobPostSuggestions.status = "loading";
