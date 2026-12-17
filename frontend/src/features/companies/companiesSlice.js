@@ -1,0 +1,94 @@
+import { createSlice } from "@reduxjs/toolkit";
+
+import {
+  changeCompanyRecruiterStatus,
+  createCompanyRecruiter,
+  fetchCompanyRecruiters,
+  fetchMyCompany,
+  fetchMyCompanyMemberProfile,
+  saveMyCompanyMemberProfile,
+  saveMyCompanyProfile,
+} from "./companiesThunks";
+
+const createRequestState = (data = null) => ({
+  data,
+  status: "loading",
+  error: null,
+  currentRequestId: null,
+});
+
+const initialState = {
+  profile: createRequestState(),
+  recruiters: createRequestState([]),
+  memberProfile: createRequestState(),
+};
+
+const companiesSlice = createSlice({
+  name: "companies",
+  initialState,
+  reducers: {
+    setMyCompanyProfile: (state, action) => {
+      state.profile.data = action.payload;
+      state.profile.status = "success";
+      state.profile.error = null;
+    },
+    setMyCompanyMemberProfile: (state, action) => {
+      state.memberProfile.data = action.payload;
+      state.memberProfile.status = "success";
+      state.memberProfile.error = null;
+    },
+  },
+  extraReducers: (builder) => {
+    const addRequestCases = (thunk, section, getPayload = (payload) => payload) => {
+      builder
+        .addCase(thunk.pending, (state, action) => {
+          state[section].status = "loading";
+          state[section].error = null;
+          state[section].currentRequestId = action.meta.requestId;
+        })
+        .addCase(thunk.fulfilled, (state, action) => {
+          if (state[section].currentRequestId !== action.meta.requestId) return;
+          state[section].data = getPayload(action.payload);
+          state[section].status = "success";
+          state[section].error = null;
+          state[section].currentRequestId = null;
+        })
+        .addCase(thunk.rejected, (state, action) => {
+          if (state[section].currentRequestId !== action.meta.requestId) return;
+          state[section].status = "error";
+          state[section].error =
+            action.payload || { message: "The request could not be completed." };
+          state[section].currentRequestId = null;
+        });
+    };
+
+    addRequestCases(fetchMyCompany, "profile");
+    addRequestCases(fetchCompanyRecruiters, "recruiters");
+    addRequestCases(fetchMyCompanyMemberProfile, "memberProfile");
+    addRequestCases(saveMyCompanyProfile, "profile", (payload) => payload.data);
+    addRequestCases(saveMyCompanyMemberProfile, "memberProfile", (payload) => payload.data);
+
+    builder
+      .addCase(createCompanyRecruiter.fulfilled, (state, action) => {
+        if (Array.isArray(state.recruiters.data) && action.payload?.data) {
+          state.recruiters.data = [...state.recruiters.data, action.payload.data];
+        }
+      })
+      .addCase(changeCompanyRecruiterStatus.fulfilled, (state, action) => {
+        const recruiterId = action.payload.recruiterId;
+        const recruiter = state.recruiters.data?.find((item) =>
+          [item._id, item.id, item.userId?._id, item.userId?.id].includes(recruiterId),
+        );
+        if (recruiter) recruiter.isActive = action.payload.isActive;
+      });
+  },
+});
+
+export const { setMyCompanyProfile, setMyCompanyMemberProfile } =
+  companiesSlice.actions;
+
+export const selectMyCompanyProfile = (state) => state.companies.profile;
+export const selectCompanyRecruiters = (state) => state.companies.recruiters;
+export const selectMyCompanyMemberProfile = (state) => state.companies.memberProfile;
+
+export default companiesSlice.reducer;
