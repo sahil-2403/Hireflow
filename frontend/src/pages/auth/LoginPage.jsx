@@ -25,7 +25,6 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import { loginSchema } from "../../features/auth/auth.schemas";
 
-import useAuth from "../../hooks/useAuth";
 
 import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
@@ -36,7 +35,6 @@ const LoginPage = () => {
   const navigate = useNavigate();
 
   const dispatch = useAppDispatch();
-  const { signIn } = useAuth();
 
   const [apiError, setApiError] = useState("");
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
@@ -75,8 +73,6 @@ const LoginPage = () => {
   }, [location.pathname, navigationMessage, navigate]);
 
   const completeSignIn = (user) => {
-    signIn(user);
-
     if (user.role === ROLES.CANDIDATE) {
       navigate("/candidate/dashboard", {
         replace: true,
