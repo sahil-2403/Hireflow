@@ -1,6 +1,10 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 import {
+  getManagedJobApplicationDetails,
+  listManagedApplicationJobs,
+  listManagedJobApplications,
+  updateManagedApplicationStatus,
   getMyApplicationSummary,
   listMyApplications,
 } from "../../api/application.api";
@@ -36,6 +40,68 @@ export const fetchMyApplicationSummary = createAsyncThunk(
       return result.data;
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
+
+const getCompanyErrorPayload = (error) => ({
+  message:
+    error.response?.data?.message ||
+    error.message ||
+    "Unable to load company applications.",
+  statusCode: error.response?.data?.statusCode || error.response?.status || null,
+});
+
+export const fetchManagedApplicationJobs = createAsyncThunk(
+  "applications/fetchManagedJobs",
+  async (params, { rejectWithValue }) => {
+    try {
+      const result = await listManagedApplicationJobs(params);
+      return result.data;
+    } catch (error) {
+      return rejectWithValue(getCompanyErrorPayload(error));
+    }
+  },
+);
+
+export const fetchManagedJobApplications = createAsyncThunk(
+  "applications/fetchManagedJobApplications",
+  async ({ jobId, params }, { rejectWithValue }) => {
+    try {
+      const result = await listManagedJobApplications(jobId, params);
+      return { jobId, data: result.data };
+    } catch (error) {
+      return rejectWithValue({
+        jobId,
+        ...getCompanyErrorPayload(error),
+      });
+    }
+  },
+);
+
+export const fetchManagedApplicationDetails = createAsyncThunk(
+  "applications/fetchManagedApplicationDetails",
+  async ({ jobId, applicationId }, { rejectWithValue }) => {
+    try {
+      const result = await getManagedJobApplicationDetails(jobId, applicationId);
+      return { jobId, applicationId, data: result.data };
+    } catch (error) {
+      return rejectWithValue({
+        jobId,
+        applicationId,
+        ...getCompanyErrorPayload(error),
+      });
+    }
+  },
+);
+
+export const changeManagedApplicationStatus = createAsyncThunk(
+  "applications/changeManagedApplicationStatus",
+  async ({ applicationId, status }, { rejectWithValue }) => {
+    try {
+      return await updateManagedApplicationStatus(applicationId, status);
+    } catch (error) {
+      return rejectWithValue(getCompanyErrorPayload(error));
     }
   },
 );
