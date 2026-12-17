@@ -202,6 +202,8 @@ const Company
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedShortlist, setGeneratedShortlist] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
