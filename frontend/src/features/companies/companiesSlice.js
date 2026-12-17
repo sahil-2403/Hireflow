@@ -69,6 +69,18 @@ const companiesSlice = createSlice({
     addRequestCases(saveMyCompanyMemberProfile, "memberProfile", (payload) => payload.data);
 
     builder
+      .addCase(fetchMyCompany.rejected, (state, action) => {
+        if (state.profile.currentRequestId !== action.meta.requestId) return;
+        state.profile.status = action.payload?.statusCode === 404 ? "missing" : "error";
+        state.profile.error = action.payload || { message: "Unable to load company profile." };
+        state.profile.currentRequestId = null;
+      })
+      .addCase(fetchMyCompanyMemberProfile.rejected, (state, action) => {
+        if (state.memberProfile.currentRequestId !== action.meta.requestId) return;
+        state.memberProfile.status = "error";
+        state.memberProfile.error = action.payload || { message: "Unable to load member profile." };
+        state.memberProfile.currentRequestId = null;
+      })
       .addCase(createCompanyRecruiter.fulfilled, (state, action) => {
         if (Array.isArray(state.recruiters.data) && action.payload?.data) {
           state.recruiters.data = [...state.recruiters.data, action.payload.data];
