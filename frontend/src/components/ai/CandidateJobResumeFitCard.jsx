@@ -282,7 +282,7 @@ const Candidate
        */
       setIsResultOpen(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 
