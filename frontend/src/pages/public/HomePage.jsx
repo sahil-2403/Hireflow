@@ -18,7 +18,9 @@ import {
 
 import { Link, useNavigate } from "react-router-dom";
 
-import { listPublicJobs } from "../../api/job.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchHomeLatestJobs } from "../../features/jobs/jobsThunks";
+import { selectHomeLatestJobs } from "../../features/jobs/jobsSlice";
 
 import CompanyLogo from "../../components/common/CompanyLogo";
 
@@ -506,54 +508,16 @@ const LatestJobCard = ({ job }) => {
 };
 
 const LatestJobsSection = () => {
-  const [status, setStatus] = useState("loading");
-
-  const [jobs, setJobs] = useState([]);
-
-  const [errorMessage, setErrorMessage] = useState("");
-
+  const dispatch = useAppDispatch();
+  const latestJobsState = useAppSelector(selectHomeLatestJobs);
+  const { data: jobs, status, error: errorMessage } = latestJobsState;
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchHomeLatestJobs());
+  }, [dispatch, loadAttempt]);
 
-    const fetchLatestJobs = async () => {
-      try {
-        setStatus("loading");
-        setErrorMessage("");
-
-        const result = await listPublicJobs({
-          page: 1,
-          limit: 3,
-          sortBy: "createdAt",
-          order: "desc",
-        });
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setJobs(result.data?.jobs ?? []);
-
-        setStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setJobs([]);
-
-        setErrorMessage(normalizedError.message);
-
-        setStatus("error");
-      }
-    };
-
-    fetchLatestJobs();
-
-    return () => {
+  return (  return () => {
       shouldIgnore = true;
     };
   }, [loadAttempt]);
