@@ -5,7 +5,7 @@ import { fetchPublicJobs, fetchRecommendedJobs } from "./jobsThunks";
 const initialState = {
   list: {
     data: null,
-    status: "idle",
+    status: "loading",
     error: "",
     recommendedMode: false,
   },
