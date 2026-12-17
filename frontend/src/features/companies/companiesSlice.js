@@ -5,6 +5,7 @@ import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingErr
 
 import {
   changeCompanyRecruiterStatus,
+  createMyCompanyProfile,
   createCompanyRecruiter,
   fetchCompanyRecruiters,
   fetchMyCompany,
@@ -112,6 +113,11 @@ const companiesSlice = createSlice({
         state.memberProfile.data = action.payload.data;
         state.memberProfile.status = "success";
         state.memberProfile.error = null;
+      })
+      .addCase(createMyCompanyProfile.fulfilled, (state, action) => {
+        state.profile.data = action.payload.data;
+        state.profile.status = "success";
+        state.profile.error = null;
       })
       .addCase(saveMyCompanyProfile.fulfilled, (state, action) => {
         state.profile.data = action.payload.data;
