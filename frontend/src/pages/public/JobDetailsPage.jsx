@@ -19,8 +19,13 @@ import {
 import { Link, useParams } from "react-router-dom";
 
 import { applyToJob } from "../../api/application.api";
-import { getPublicJobById } from "../../api/job.api";
-import { getRecommendedJobMatch } from "../../api/recommendation.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import {
+  fetchPublicJobDetails,
+  fetchRecommendedJobMatch,
+} from "../../features/jobs/jobDetailsThunks";
+import { clearJobMatch } from "../../features/jobs/jobsSlice";
+import { selectJobDetail, selectJobMatch } from "../../features/jobs/jobsSelectors";
 
 import CandidateJobResumeFitCard from "../../components/ai/CandidateJobResumeFitCard";
 
@@ -329,122 +334,54 @@ const JobDetailsPage = () => {
 
   const { isAuthenticated, user } = useAuth();
 
-  const [status, setStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const detailState = useAppSelector(selectJobDetail);
+  const storedMatchState = useAppSelector(selectJobMatch);
 
-  const [job, setJob] = useState(null);
-
-  const [errorMessage, setErrorMessage] = useState("");
+  const isCurrentJob = detailState.jobId === jobId;
+  const status = isCurrentJob ? detailState.status : "loading";
+  const job = isCurrentJob ? detailState.data : null;
+  const errorMessage = isCurrentJob ? detailState.error : "";
 
   const [jobLoadAttempt, setJobLoadAttempt] = useState(0);
-
   const [matchAttempt, setMatchAttempt] = useState(0);
 
-  const [matchState, setMatchState] = useState({
-    status: "idle",
-    data: null,
-    errorMessage: "",
-  });
-
   const [coverLetter, setCoverLetter] = useState("");
-
   const [applyStatus, setApplyStatus] = useState("idle");
-
   const [applyError, setApplyError] = useState("");
+
+  const { isAuthenticated, user } = useAuth();
 
   const canApply = isAuthenticated && user?.role === ROLES.CANDIDATE;
 
   const isCompanyUser =
     user?.role === ROLES.OWNER || user?.role === ROLES.RECRUITER;
 
-  useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchJob = async () => {
-      try {
-        setStatus("loading");
-        setErrorMessage("");
-
-        const result = await getPublicJobById(jobId);
-
-        if (shouldIgnore) {
-          return;
+  const matchState =
+    storedMatchState.jobId === jobId
+      ? {
+          status: storedMatchState.status,
+          data: storedMatchState.data,
+          errorMessage: storedMatchState.error,
         }
-
-        setJob(result.data);
-        setStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setJob(null);
-        setErrorMessage(normalizedError.message);
-        setStatus("error");
-      }
-    };
-
-    fetchJob();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [jobId, jobLoadAttempt]);
+      : {
+          status: canApply ? "loading" : "idle",
+          data: null,
+          errorMessage: "",
+        };
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchPublicJobDetails(jobId));
+  }, [dispatch, jobId, jobLoadAttempt]);
 
-    const fetchMatch = async () => {
-      if (!canApply) {
-        setMatchState({
-          status: "idle",
-          data: null,
-          errorMessage: "",
-        });
+  useEffect(() => {
+    if (canApply) {
+      dispatch(fetchRecommendedJobMatch(jobId));
+      return;
+    }
 
-        return;
-      }
-
-      try {
-        setMatchState({
-          status: "loading",
-          data: null,
-          errorMessage: "",
-        });
-
-        const result = await getRecommendedJobMatch(jobId);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setMatchState({
-          status: "success",
-          data: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setMatchState({
-          status: "error",
-          data: null,
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchMatch();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [jobId, canApply, matchAttempt]);
+    dispatch(clearJobMatch());
+  }, [dispatch, jobId, canApply, matchAttempt]);
 
   const handleApply = async (event) => {
     event.preventDefault();
