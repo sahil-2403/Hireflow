@@ -9,6 +9,7 @@ import {
   createCompanyRecruiter,
   fetchCompanyRecruiters,
   fetchMyCompany,
+  removeMyCompanyLogo,
   fetchMyCompanyMemberProfile,
   saveMyCompanyMemberProfile,
   saveMyCompanyProfile,
@@ -120,6 +121,11 @@ const companiesSlice = createSlice({
         state.profile.error = null;
       })
       .addCase(saveMyCompanyProfile.fulfilled, (state, action) => {
+        state.profile.data = action.payload.data;
+        state.profile.status = "success";
+        state.profile.error = null;
+      })
+      .addCase(removeMyCompanyLogo.fulfilled, (state, action) => {
         state.profile.data = action.payload.data;
         state.profile.status = "success";
         state.profile.error = null;
