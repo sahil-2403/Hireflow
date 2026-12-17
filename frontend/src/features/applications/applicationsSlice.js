@@ -140,9 +140,7 @@ const applicationsSlice = createSlice({
         state.managedApplicationDetails.error = action.payload || { message: "Unable to load application details." };
         state.managedApplicationDetails.currentRequestId = null;
       })
-      .addCase(changeManagedApplicationStatus.fulfilled, (state) => {
-        state.managedApplicationDetails.status = "loading";
-      });
+      ;
   },
 });
 
