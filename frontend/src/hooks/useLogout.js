@@ -1,18 +1,19 @@
 import { useNavigate } from "react-router-dom";
 
-import { logout, logoutAllDevices } from "../api/auth.api";
+import { useAppDispatch } from "../app/hooks";
+import { logoutFromServer } from "../features/auth/authThunks";
 
 import useAuth from "./useAuth";
 
 const useLogout = () => {
   const navigate = useNavigate();
 
-  const { signOut } = useAuth();
+  const dispatch = useAppDispatch();
 
   const logoutUser = async ({ logoutFromAllDevices = false } = {}) => {
-    const result = logoutFromAllDevices
-      ? await logoutAllDevices()
-      : await logout();
+    const result = await dispatch(
+      logoutFromServer({ logoutFromAllDevices }),
+    ).unwrap();
 
     /*
      * Local authentication state is cleared only
@@ -22,8 +23,6 @@ const useLogout = () => {
      * Errors are intentionally allowed to propagate
      * to the confirmation dialog.
      */
-    signOut();
-
     navigate("/login", {
       replace: true,
       state: {
