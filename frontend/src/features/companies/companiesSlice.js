@@ -63,6 +63,7 @@ const companiesSlice = createSlice({
     };
 
     addRequestCases(fetchCompanyRecruiters, "recruiters");
+    addRequestCases(fetchMyCompanyMemberProfile, "memberProfile");
     addRequestCases(saveMyCompanyProfile, "profile", (payload) => payload.data);
     addRequestCases(saveMyCompanyMemberProfile, "memberProfile", (payload) => payload.data);
 
