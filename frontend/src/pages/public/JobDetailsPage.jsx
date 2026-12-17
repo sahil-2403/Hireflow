@@ -350,8 +350,6 @@ const JobDetailsPage = () => {
   const [applyStatus, setApplyStatus] = useState("idle");
   const [applyError, setApplyError] = useState("");
 
-  const { isAuthenticated, user } = useAuth();
-
   const canApply = isAuthenticated && user?.role === ROLES.CANDIDATE;
 
   const isCompanyUser =
