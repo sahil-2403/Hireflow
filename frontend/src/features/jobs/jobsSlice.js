@@ -140,5 +140,6 @@ const jobsSlice = createSlice({
 export const { clearJobList, clearJobMatch } = jobsSlice.actions;
 
 export const selectJobList = (state) => state.jobs.list;
+export const selectManagedJobs = (state) => state.jobs.managed;
 
 export default jobsSlice.reducer;
