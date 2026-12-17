@@ -25,7 +25,6 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import { registerSchema } from "../../features/auth/auth.schemas";
 
-import useAuth from "../../hooks/useAuth";
 
 import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
@@ -75,7 +74,6 @@ const getRoleButtonClassName = (isSelected) => {
 const RegisterPage = () => {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
-  const { signIn } = useAuth();
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   const {
@@ -135,7 +133,6 @@ const RegisterPage = () => {
         registerWithGoogle({ credential, role: selectedRole }),
       ).unwrap();
 
-      signIn(user);
       navigateToDashboard(user.role);
     } catch (error) {
       const normalizedError = getApiError(error);
