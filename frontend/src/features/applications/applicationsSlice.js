@@ -3,6 +3,10 @@ import { createSlice } from "@reduxjs/toolkit";
 import {
   fetchMyApplications,
   fetchMyApplicationSummary,
+  fetchManagedApplicationJobs,
+  fetchManagedJobApplications,
+  fetchManagedApplicationDetails,
+  changeManagedApplicationStatus,
 } from "./applicationsThunks";
 
 const initialState = {
@@ -18,6 +22,13 @@ const initialState = {
     status: "loading",
     error: "",
     currentRequestId: null,
+  },
+  managedJobs: { data: null, status: "loading", error: null, currentRequestId: null },
+  managedJobApplications: {
+    jobId: null, data: null, status: "idle", error: null, currentRequestId: null,
+  },
+  managedApplicationDetails: {
+    jobId: null, applicationId: null, data: null, status: "idle", error: null, currentRequestId: null,
   },
 };
 
@@ -69,6 +80,68 @@ const applicationsSlice = createSlice({
         state.mySummary.error =
           action.payload || "Unable to load your application summary.";
         state.mySummary.currentRequestId = null;
+      })
+      .addCase(fetchManagedApplicationJobs.pending, (state, action) => {
+        state.managedJobs.status = "loading";
+        state.managedJobs.error = null;
+        state.managedJobs.currentRequestId = action.meta.requestId;
+      })
+      .addCase(fetchManagedApplicationJobs.fulfilled, (state, action) => {
+        if (state.managedJobs.currentRequestId !== action.meta.requestId) return;
+        state.managedJobs.data = action.payload;
+        state.managedJobs.status = "success";
+        state.managedJobs.error = null;
+        state.managedJobs.currentRequestId = null;
+      })
+      .addCase(fetchManagedApplicationJobs.rejected, (state, action) => {
+        if (state.managedJobs.currentRequestId !== action.meta.requestId) return;
+        state.managedJobs.status = "error";
+        state.managedJobs.error = action.payload || { message: "Unable to load application groups." };
+        state.managedJobs.currentRequestId = null;
+      })
+      .addCase(fetchManagedJobApplications.pending, (state, action) => {
+        state.managedJobApplications = {
+          jobId: action.meta.arg.jobId,
+          data: state.managedJobApplications.jobId === action.meta.arg.jobId ? state.managedJobApplications.data : null,
+          status: "loading", error: null, currentRequestId: action.meta.requestId,
+        };
+      })
+      .addCase(fetchManagedJobApplications.fulfilled, (state, action) => {
+        if (state.managedJobApplications.currentRequestId !== action.meta.requestId) return;
+        state.managedJobApplications.data = action.payload.data;
+        state.managedJobApplications.status = "success";
+        state.managedJobApplications.error = null;
+        state.managedJobApplications.currentRequestId = null;
+      })
+      .addCase(fetchManagedJobApplications.rejected, (state, action) => {
+        if (state.managedJobApplications.currentRequestId !== action.meta.requestId) return;
+        state.managedJobApplications.status = "error";
+        state.managedJobApplications.error = action.payload || { message: "Unable to load job applicants." };
+        state.managedJobApplications.currentRequestId = null;
+      })
+      .addCase(fetchManagedApplicationDetails.pending, (state, action) => {
+        state.managedApplicationDetails = {
+          jobId: action.meta.arg.jobId,
+          applicationId: action.meta.arg.applicationId,
+          data: state.managedApplicationDetails.applicationId === action.meta.arg.applicationId ? state.managedApplicationDetails.data : null,
+          status: "loading", error: null, currentRequestId: action.meta.requestId,
+        };
+      })
+      .addCase(fetchManagedApplicationDetails.fulfilled, (state, action) => {
+        if (state.managedApplicationDetails.currentRequestId !== action.meta.requestId) return;
+        state.managedApplicationDetails.data = action.payload.data;
+        state.managedApplicationDetails.status = "success";
+        state.managedApplicationDetails.error = null;
+        state.managedApplicationDetails.currentRequestId = null;
+      })
+      .addCase(fetchManagedApplicationDetails.rejected, (state, action) => {
+        if (state.managedApplicationDetails.currentRequestId !== action.meta.requestId) return;
+        state.managedApplicationDetails.status = "error";
+        state.managedApplicationDetails.error = action.payload || { message: "Unable to load application details." };
+        state.managedApplicationDetails.currentRequestId = null;
+      })
+      .addCase(changeManagedApplicationStatus.fulfilled, (state) => {
+        state.managedApplicationDetails.status = "loading";
       });
   },
 });
@@ -78,5 +151,8 @@ export const { clearMyApplications } = applicationsSlice.actions;
 export const selectMyApplications = (state) => state.applications.mine;
 export const selectMyApplicationSummary = (state) =>
   state.applications.mySummary;
+export const selectManagedApplicationJobs = (state) => state.applications.managedJobs;
+export const selectManagedJobApplications = (state) => state.applications.managedJobApplications;
+export const selectManagedApplicationDetails = (state) => state.applications.managedApplicationDetails;
 
 export default applicationsSlice.reducer;
