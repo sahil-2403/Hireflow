@@ -16,7 +16,7 @@ import {
 } from "./jobDetailsThunks";
 
 const initialState = {
-  homeLatest: { data: [], status: "idle", error: "" },
+  homeLatest: { data: [], status: "idle", error: "", currentRequestId: null },
   list: {
     data: null,
     status: "loading",
@@ -78,19 +78,23 @@ const jobsSlice = createSlice({
     addListCases(fetchRecommendedJobs, true);
 
     builder
-      .addCase(fetchHomeLatestJobs.pending, (state) => {
+      .addCase(fetchHomeLatestJobs.pending, (state, action) => {
         state.homeLatest.status = "loading";
         state.homeLatest.error = "";
+        state.homeLatest.currentRequestId = action.meta.requestId;
       })
       .addCase(fetchHomeLatestJobs.fulfilled, (state, action) => {
+        if (state.homeLatest.currentRequestId !== action.meta.requestId) return;
         state.homeLatest.data = action.payload;
         state.homeLatest.status = "success";
         state.homeLatest.error = "";
+        state.homeLatest.currentRequestId = null;
       })
       .addCase(fetchHomeLatestJobs.rejected, (state, action) => {
-        state.homeLatest.data = [];
+        if (state.homeLatest.currentRequestId !== action.meta.requestId) return;
         state.homeLatest.status = "error";
         state.homeLatest.error = action.payload || "Unable to load latest jobs.";
+        state.homeLatest.currentRequestId = null;
       })
       .addCase(fetchManagedJobs.pending, (state, action) => {
         state.managed.status = "loading";
