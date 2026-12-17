@@ -17,7 +17,7 @@ Shared hooks are exported from `src/app/hooks.js`:
 | --- | --- |
 | `auth` | Current user, authentication status, session bootstrap, login/logout, password recovery, email verification and profile-photo removal |
 | `jobs` | Homepage latest jobs, public/recommended listings, job details, match data and company-managed jobs |
-| `applications` | Candidate applications, summaries, company application groups, applicant pipelines and details |
+| `applications` | Candidate applications, summaries, job application submission, company application groups, applicant pipelines and details |
 | `candidates` | Candidate profile data and profile save operations |
 | `companies` | Company profile, company member profile, recruiter management and company-logo removal |
 | `analytics` | Company overview, hiring funnel, top jobs and top applicants |
@@ -45,7 +45,7 @@ Use Redux for shared server data and application-wide state, including the authe
 
 Keep transient presentation state local to components, including modal visibility, mobile navigation, temporary search input, form values, selected files, upload progress and AI panel interaction state. Keep URL-driven filters in React Router search parameters where appropriate.
 
-File objects, Blob values and other non-serializable browser objects must not be stored in Redux. File upload flows and PDF/blob viewing continue to use the Axios API modules directly where passing browser File or Blob objects through Redux actions would be inappropriate. Non-file account recovery, profile deletion and other ordinary server mutations use thunks. AI generation requests are dispatched through feature thunks and their request lifecycle is tracked in the `ai` feature slice. Results that are scoped to an individual mounted AI panel, panel-only interaction state, form-derived drafts and temporary presentation state remain local unless they need to be shared across screens.
+File objects, Blob values and other non-serializable browser objects must not be stored in Redux. File upload flows and PDF/blob viewing continue to use the Axios API modules directly where passing browser File or Blob objects through Redux actions would be inappropriate. Non-file account recovery, profile deletion, job application submission and other ordinary server mutations use thunks. AI generation requests are dispatched through feature thunks and their request lifecycle is tracked in the `ai` feature slice. Results that are scoped to an individual mounted AI panel, panel-only interaction state, form-derived drafts and temporary presentation state remain local unless they need to be shared across screens.
 
 ## Explicit exclusions
 
