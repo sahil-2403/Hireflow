@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   CheckCircle2,
@@ -11,9 +11,10 @@ import {
 
 import { useWatch } from "react-hook-form";
 
-import { generateJobPostAssistantSuggestions } from "../../api/ai.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { clearJobPostSuggestions, selectJobPostSuggestions } from "../../features/ai/aiSlice";
+import { generateJobPostSuggestions } from "../../features/ai/aiThunks";
 
-import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
 
 import Alert from "../ui/Alert";
@@ -272,11 +273,17 @@ const CompanyJobPostAssistantCard = ({
   setValue,
   availability,
 }) => {
+  const dispatch = useAppDispatch();
+  const aiRequest = useAppSelector(selectJobPostSuggestions);
+  const suggestions = aiRequest.data?.data?.suggestions || null;
+
+  useEffect(() => {
+    dispatch(clearJobPostSuggestions());
+  }, [dispatch]);
+
   const formValues = useWatch({
     control,
   });
-
-  const [suggestions, setSuggestions] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
 
@@ -437,9 +444,7 @@ const CompanyJobPostAssistantCard = ({
       setIsGenerating(true);
       setErrorMessage("");
 
-      const result = await generateJobPostAssistantSuggestions(aiDraft);
-
-      setSuggestions(result.data.suggestions);
+      const result = await dispatch(generateJobPostSuggestions(aiDraft)).unwrap();
 
       setGeneratedUsage(result.data.usage);
 
@@ -449,7 +454,10 @@ const CompanyJobPostAssistantCard = ({
 
       notify.success(result.message || "AI job-post suggestions generated.");
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = {
+        message: error?.message || "Unable to generate AI suggestions.",
+        statusCode: error?.statusCode || null,
+      };
 
       setErrorMessage(normalizedError.message);
 
