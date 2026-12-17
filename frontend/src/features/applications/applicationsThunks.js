@@ -7,6 +7,7 @@ import {
   updateManagedApplicationStatus,
   getMyApplicationSummary,
   listMyApplications,
+  applyToJob,
 } from "../../api/application.api";
 
 const getErrorMessage = (error) =>
@@ -100,6 +101,17 @@ export const changeManagedApplicationStatus = createAsyncThunk(
   async ({ applicationId, status }, { rejectWithValue }) => {
     try {
       return await updateManagedApplicationStatus(applicationId, status);
+    } catch (error) {
+      return rejectWithValue(getCompanyErrorPayload(error));
+    }
+  },
+);
+
+export const submitJobApplication = createAsyncThunk(
+  "applications/submitJobApplication",
+  async ({ jobId, applicationData }, { rejectWithValue }) => {
+    try {
+      return await applyToJob(jobId, applicationData);
     } catch (error) {
       return rejectWithValue(getCompanyErrorPayload(error));
     }
