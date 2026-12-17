@@ -6,6 +6,18 @@ import { useAppDispatch } from "../../app/hooks";
 import { bootstrapAuth } from "./authThunks";
 import { clearCredentials } from "./authSlice";
 
+let refreshSessionRequest = null;
+
+const refreshSessionOnce = () => {
+  if (!refreshSessionRequest) {
+    refreshSessionRequest = refreshSession().finally(() => {
+      refreshSessionRequest = null;
+    });
+  }
+
+  return refreshSessionRequest;
+};
+
 const AuthInterceptor = ({ children }) => {
   const dispatch = useAppDispatch();
 
@@ -33,7 +45,7 @@ const AuthInterceptor = ({ children }) => {
           originalRequest._authRetry = true;
 
           try {
-            await refreshSession();
+            await refreshSessionOnce();
             return apiClient(originalRequest);
           } catch (refreshError) {
             dispatch(clearCredentials());
