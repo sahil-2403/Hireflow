@@ -411,7 +411,9 @@ const CompanyRecruitersPage = () => {
     recruitersRecord.status === "error" &&
     isCompanyProfileMissingError(recruitersRecord.error)
       ? "company-missing"
-      : recruitersRecord.status;
+      : recruitersRecord.status === "loading" && recruitersRecord.data !== null
+        ? "success"
+        : recruitersRecord.status;
 
   const recruiters = recruitersRecord.data || [];
   const loadError = recruitersRecord.error?.message || "";
