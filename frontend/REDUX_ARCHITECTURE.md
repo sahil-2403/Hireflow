@@ -21,7 +21,7 @@ Shared hooks are exported from `src/app/hooks.js`:
 | `candidates` | Candidate profile data and profile save operations |
 | `companies` | Company profile, company member profile and recruiter management |
 | `analytics` | Company overview, hiring funnel, top jobs and top applicants |
-| `ai` | AI generation requests, including job-post suggestions; other AI endpoints are exposed through feature thunks |
+| `ai` | AI request lifecycle for resume insights, job-resume fit, application review, interview kits, shortlists, candidate comparisons and job-post suggestions |
 
 Each feature keeps its asynchronous operations in `*Thunks.js` and state transitions in `*Slice.js`. Selectors are exported alongside the relevant slice when needed.
 
@@ -45,7 +45,7 @@ Use Redux for shared server data and application-wide state, including the authe
 
 Keep transient presentation state local to components, including modal visibility, mobile navigation, temporary search input, form values, selected files, upload progress and AI panel interaction state. Keep URL-driven filters in React Router search parameters where appropriate.
 
-File objects, Blob values and other non-serializable browser objects must not be stored in Redux. Existing upload and PDF-viewing flows continue to use the Axios API modules directly. AI generation request state and generated job-post suggestions are stored in the `ai` feature slice. Panel-only interaction state, form-derived drafts and temporary presentation state remain local.
+File objects, Blob values and other non-serializable browser objects must not be stored in Redux. Existing upload and PDF-viewing flows continue to use the Axios API modules directly. AI generation requests are dispatched through feature thunks and their request lifecycle is tracked in the `ai` feature slice. Results that are scoped to an individual mounted AI panel, panel-only interaction state, form-derived drafts and temporary presentation state remain local unless they need to be shared across screens.
 
 ## Explicit exclusions
 
