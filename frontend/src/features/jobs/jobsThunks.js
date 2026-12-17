@@ -3,6 +3,9 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import {
   listManagedJobs,
   listPublicJobs,
+  getManagedJobById,
+  createManagedJob,
+  updateManagedJob,
   updateManagedJobStatus,
 } from "../../api/job.api";
 import { listRecommendedJobs } from "../../api/recommendation.api";
@@ -56,6 +59,50 @@ export const changeManagedJobStatus = createAsyncThunk(
   async ({ jobId, status }, { rejectWithValue }) => {
     try {
       return await updateManagedJobStatus(jobId, status);
+    } catch (error) {
+      return rejectWithValue({
+        message: getErrorMessage(error),
+        statusCode: error.response?.data?.statusCode || error.response?.status || null,
+      });
+    }
+  },
+);
+
+
+export const fetchManagedJobById = createAsyncThunk(
+  "jobs/fetchManagedJobById",
+  async (jobId, { rejectWithValue }) => {
+    try {
+      const result = await getManagedJobById(jobId);
+      return result.data;
+    } catch (error) {
+      return rejectWithValue({
+        message: getErrorMessage(error),
+        statusCode: error.response?.data?.statusCode || error.response?.status || null,
+      });
+    }
+  },
+);
+
+export const createCompanyJob = createAsyncThunk(
+  "jobs/createCompanyJob",
+  async (jobData, { rejectWithValue }) => {
+    try {
+      return await createManagedJob(jobData);
+    } catch (error) {
+      return rejectWithValue({
+        message: getErrorMessage(error),
+        statusCode: error.response?.data?.statusCode || error.response?.status || null,
+      });
+    }
+  },
+);
+
+export const updateCompanyJob = createAsyncThunk(
+  "jobs/updateCompanyJob",
+  async ({ jobId, jobData }, { rejectWithValue }) => {
+    try {
+      return await updateManagedJob(jobId, jobData);
     } catch (error) {
       return rejectWithValue({
         message: getErrorMessage(error),
