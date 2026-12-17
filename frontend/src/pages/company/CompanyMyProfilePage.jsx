@@ -187,7 +187,10 @@ const CompanyMyProfilePage = () => {
     profileRecord.status === "success" || profileRecord.status === "missing"
       ? "ready"
       : profileRecord.status;
-  const apiError = profileRecord.error?.message || "";
+  const apiError =
+    profileRecord.status === "error" || profileRecord.status === "company-missing"
+      ? profileRecord.error?.message || ""
+      : "";
   const [formError, setFormError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -307,9 +310,9 @@ const CompanyMyProfilePage = () => {
                 </CardHeader>
 
                 <CardBody>
-                  {apiError && (
+                  {formError && (
                     <Alert variant="error" className="mb-5">
-                      {apiError}
+                      {formError}
                     </Alert>
                   )}
 
