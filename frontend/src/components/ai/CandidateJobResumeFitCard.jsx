@@ -232,6 +232,8 @@ const Candidate
   availability,
   availabilityError = "",
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedFit, setGeneratedFit] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
