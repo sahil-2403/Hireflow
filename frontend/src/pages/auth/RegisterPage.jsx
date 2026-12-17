@@ -8,9 +8,11 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { registerUser } from "../../api/auth.api";
 import { useAppDispatch } from "../../app/hooks";
-import { registerWithGoogle } from "../../features/auth/authThunks";
+import {
+  registerWithEmail,
+  registerWithGoogle,
+} from "../../features/auth/authThunks";
 
 import PasswordField from "../../components/common/PasswordField";
 
@@ -181,7 +183,7 @@ const RegisterPage = () => {
     };
 
     try {
-      const result = await registerUser(registrationData);
+      const result = await dispatch(registerWithEmail(registrationData)).unwrap();
 
       navigate("/login", {
         replace: true,
