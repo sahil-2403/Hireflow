@@ -66,7 +66,6 @@ const companiesSlice = createSlice({
     };
 
     addRequestCases(fetchCompanyRecruiters, "recruiters");
-    addRequestCases(fetchMyCompanyMemberProfile, "memberProfile");
 
     builder
       .addCase(fetchMyCompany.pending, (state, action) => {
