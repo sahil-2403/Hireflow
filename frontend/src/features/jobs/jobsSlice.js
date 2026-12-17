@@ -24,9 +24,9 @@ const initialState = {
     recommendedMode: false,
     currentRequestId: null,
   },
-  detail: { jobId: null, data: null, status: "idle", error: "" },
-  match: { jobId: null, data: null, status: "idle", error: "" },
-  managedJob: { jobId: null, data: null, status: "idle", error: null },
+  detail: { jobId: null, data: null, status: "idle", error: "", currentRequestId: null },
+  match: { jobId: null, data: null, status: "idle", error: "", currentRequestId: null },
+  managedJob: { jobId: null, data: null, status: "idle", error: null, currentRequestId: null },
   managed: {
     data: null,
     status: "loading",
@@ -115,16 +115,18 @@ const jobsSlice = createSlice({
         state.managed.currentRequestId = null;
       })
       .addCase(fetchManagedJobById.pending, (state, action) => {
-        state.managedJob = { jobId: action.meta.arg, data: null, status: "loading", error: null };
+        state.managedJob = { jobId: action.meta.arg, data: null, status: "loading", error: null, currentRequestId: action.meta.requestId };
       })
       .addCase(fetchManagedJobById.fulfilled, (state, action) => {
-        if (state.managedJob.jobId !== action.meta.arg) return;
+        if (state.managedJob.currentRequestId !== action.meta.requestId) return;
         state.managedJob.data = action.payload;
+        state.managedJob.currentRequestId = null;
         state.managedJob.status = "success";
       })
       .addCase(fetchManagedJobById.rejected, (state, action) => {
-        if (state.managedJob.jobId !== action.meta.arg) return;
+        if (state.managedJob.currentRequestId !== action.meta.requestId) return;
         state.managedJob.status = "error";
+        state.managedJob.currentRequestId = null;
         state.managedJob.error = action.payload || { message: "Unable to load this job." };
       })
       .addCase(createCompanyJob.pending, (state) => {
@@ -160,20 +162,22 @@ const jobsSlice = createSlice({
           data: state.detail.jobId === action.meta.arg ? state.detail.data : null,
           status: "loading",
           error: "",
+          currentRequestId: action.meta.requestId,
         };
       })
       .addCase(fetchPublicJobDetails.fulfilled, (state, action) => {
-        if (state.detail.jobId !== action.payload.jobId) return;
+        if (state.detail.currentRequestId !== action.meta.requestId) return;
         state.detail.data = action.payload.job;
         state.detail.status = "success";
         state.detail.error = "";
+        state.detail.currentRequestId = null;
       })
       .addCase(fetchPublicJobDetails.rejected, (state, action) => {
-        const jobId = action.payload?.jobId || action.meta.arg;
-        if (state.detail.jobId !== jobId) return;
+        if (state.detail.currentRequestId !== action.meta.requestId) return;
         state.detail.data = null;
         state.detail.status = "error";
         state.detail.error = action.payload?.message || "Unable to load this job.";
+        state.detail.currentRequestId = null;
       })
       .addCase(fetchRecommendedJobMatch.pending, (state, action) => {
         state.match = {
@@ -181,20 +185,22 @@ const jobsSlice = createSlice({
           data: state.match.jobId === action.meta.arg ? state.match.data : null,
           status: "loading",
           error: "",
+          currentRequestId: action.meta.requestId,
         };
       })
       .addCase(fetchRecommendedJobMatch.fulfilled, (state, action) => {
-        if (state.match.jobId !== action.payload.jobId) return;
+        if (state.match.currentRequestId !== action.meta.requestId) return;
         state.match.data = action.payload.match;
         state.match.status = "success";
         state.match.error = "";
+        state.match.currentRequestId = null;
       })
       .addCase(fetchRecommendedJobMatch.rejected, (state, action) => {
-        const jobId = action.payload?.jobId || action.meta.arg;
-        if (state.match.jobId !== jobId) return;
+        if (state.match.currentRequestId !== action.meta.requestId) return;
         state.match.data = null;
         state.match.status = "error";
         state.match.error = action.payload?.message || "Unable to load job match.";
+        state.match.currentRequestId = null;
       });
   },
 });
