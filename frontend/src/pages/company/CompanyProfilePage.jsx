@@ -9,12 +9,13 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
-  createCompanyProfile,
+  createCompanyProfile as createCompanyProfileRequest,
   deleteCompanyLogo,
   uploadCompanyLogo,
 } from "../../api/company.api";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
+  createMyCompanyProfile,
   fetchMyCompany,
   saveMyCompanyProfile,
 } from "../../features/companies/companiesThunks";
@@ -355,7 +356,9 @@ const CompanyProfilePage = () => {
       const result =
         mode === "edit"
           ? await dispatch(saveMyCompanyProfile(payload)).unwrap()
-          : await createCompanyProfile(payload, selectedLogo);
+          : selectedLogo
+            ? await createCompanyProfileRequest(payload, selectedLogo)
+            : await dispatch(createMyCompanyProfile(payload)).unwrap();
 
       dispatch(setMyCompanyProfile(result.data));
       reset(getDefaultValues(result.data));
@@ -368,7 +371,7 @@ const CompanyProfilePage = () => {
             : "Company profile created successfully."),
       );
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setFormError(normalizedError.message);
     }
