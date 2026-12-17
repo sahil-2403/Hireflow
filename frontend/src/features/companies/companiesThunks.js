@@ -1,6 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 import {
+  createCompanyProfile,
   getMyCompany,
   updateCompanyProfile,
   listRecruiters,
@@ -99,6 +100,17 @@ export const saveMyCompanyMemberProfile = createAsyncThunk(
   async (profileData, { rejectWithValue }) => {
     try {
       return await updateMyCompanyMemberProfile(profileData);
+    } catch (error) {
+      return rejectWithValue(getErrorPayload(error));
+    }
+  },
+);
+
+export const createMyCompanyProfile = createAsyncThunk(
+  "companies/createMyCompanyProfile",
+  async (companyData, { rejectWithValue }) => {
+    try {
+      return await createCompanyProfile(companyData);
     } catch (error) {
       return rejectWithValue(getErrorPayload(error));
     }
