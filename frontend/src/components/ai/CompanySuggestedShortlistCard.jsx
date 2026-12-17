@@ -14,7 +14,8 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import { generateSuggestedShortlist } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobShortlist } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -194,7 +195,7 @@ const ShortlistedCandidateCard = ({ candidate, position, jobId }) => {
   );
 };
 
-const CompanySuggestedShortlistCard = ({
+const Company
   jobId,
   availability,
   isResultVisible = false,
@@ -260,7 +261,7 @@ const CompanySuggestedShortlistCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateSuggestedShortlist(jobId, requestedLimit);
+      const result = await dispatch(generateJobShortlist({ jobId, limit: requestedLimit })).unwrap();
 
       setGeneratedShortlist(result.data.shortlist);
 
