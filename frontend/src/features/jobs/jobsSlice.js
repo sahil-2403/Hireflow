@@ -2,9 +2,12 @@ import { createSlice } from "@reduxjs/toolkit";
 
 import {
   changeManagedJobStatus,
+  createCompanyJob,
+  fetchManagedJobById,
   fetchManagedJobs,
   fetchPublicJobs,
   fetchRecommendedJobs,
+  updateCompanyJob,
 } from "./jobsThunks";
 import {
   fetchPublicJobDetails,
@@ -21,6 +24,7 @@ const initialState = {
   },
   detail: { jobId: null, data: null, status: "idle", error: "" },
   match: { jobId: null, data: null, status: "idle", error: "" },
+  managedJob: { jobId: null, data: null, status: "idle", error: null },
   managed: {
     data: null,
     status: "loading",
@@ -38,6 +42,9 @@ const jobsSlice = createSlice({
     },
     clearJobMatch: (state) => {
       state.match = initialState.match;
+    },
+    clearManagedJob: (state) => {
+      state.managedJob = initialState.managedJob;
     },
   },
   extraReducers: (builder) => {
@@ -86,6 +93,41 @@ const jobsSlice = createSlice({
         state.managed.status = "error";
         state.managed.error = action.payload || { message: "Unable to load managed jobs." };
         state.managed.currentRequestId = null;
+      })
+      .addCase(fetchManagedJobById.pending, (state, action) => {
+        state.managedJob = { jobId: action.meta.arg, data: null, status: "loading", error: null };
+      })
+      .addCase(fetchManagedJobById.fulfilled, (state, action) => {
+        if (state.managedJob.jobId !== action.meta.arg) return;
+        state.managedJob.data = action.payload;
+        state.managedJob.status = "success";
+      })
+      .addCase(fetchManagedJobById.rejected, (state, action) => {
+        if (state.managedJob.jobId !== action.meta.arg) return;
+        state.managedJob.status = "error";
+        state.managedJob.error = action.payload || { message: "Unable to load this job." };
+      })
+      .addCase(createCompanyJob.pending, (state) => {
+        state.managedJob.status = "saving";
+        state.managedJob.error = null;
+      })
+      .addCase(createCompanyJob.fulfilled, (state) => {
+        state.managedJob.status = "saved";
+      })
+      .addCase(createCompanyJob.rejected, (state, action) => {
+        state.managedJob.status = "error";
+        state.managedJob.error = action.payload || { message: "Unable to create job." };
+      })
+      .addCase(updateCompanyJob.pending, (state) => {
+        state.managedJob.status = "saving";
+        state.managedJob.error = null;
+      })
+      .addCase(updateCompanyJob.fulfilled, (state) => {
+        state.managedJob.status = "saved";
+      })
+      .addCase(updateCompanyJob.rejected, (state, action) => {
+        state.managedJob.status = "error";
+        state.managedJob.error = action.payload || { message: "Unable to update job." };
       })
       .addCase(changeManagedJobStatus.rejected, (state, action) => {
         state.managed.error = action.payload || { message: "Unable to update job status." };
@@ -137,9 +179,10 @@ const jobsSlice = createSlice({
   },
 });
 
-export const { clearJobList, clearJobMatch } = jobsSlice.actions;
+export const { clearJobList, clearJobMatch, clearManagedJob } = jobsSlice.actions;
 
 export const selectJobList = (state) => state.jobs.list;
 export const selectManagedJobs = (state) => state.jobs.managed;
+export const selectManagedJob = (state) => state.jobs.managedJob;
 
 export default jobsSlice.reducer;
