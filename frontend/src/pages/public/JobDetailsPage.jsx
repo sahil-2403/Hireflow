@@ -18,12 +18,12 @@ import {
 
 import { Link, useParams } from "react-router-dom";
 
-import { applyToJob } from "../../api/application.api";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
   fetchPublicJobDetails,
   fetchRecommendedJobMatch,
 } from "../../features/jobs/jobDetailsThunks";
+import { submitJobApplication } from "../../features/applications/applicationsThunks";
 import { clearJobMatch } from "../../features/jobs/jobsSlice";
 import { selectJobDetail, selectJobMatch } from "../../features/jobs/jobsSelectors";
 
@@ -395,9 +395,10 @@ const JobDetailsPage = () => {
     try {
       setApplyStatus("submitting");
 
-      const result = await applyToJob(jobId, {
-        coverLetter: coverLetter.trim() || null,
-      });
+      const result = await dispatch(submitJobApplication({
+        jobId,
+        applicationData: { coverLetter: coverLetter.trim() || null },
+      })).unwrap();
 
       setApplyStatus("success");
 
