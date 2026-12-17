@@ -9,7 +9,9 @@ import {
 
 import { Link } from "react-router-dom";
 
-import { listManagedApplicationJobs } from "../../api/application.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchManagedApplicationJobs } from "../../features/applications/applicationsThunks";
+import { selectManagedApplicationJobs } from "../../features/applications/applicationsSlice";
 
 import CompanyApplicationJobRow from "../../components/company/CompanyApplicationJobRow";
 
@@ -28,7 +30,6 @@ import SelectInput from "../../components/ui/SelectInput";
 import TextInput from "../../components/ui/TextInput";
 import FilterChips from "../../components/ui/FilterChips";
 
-import getApiError from "../../utils/getApiError";
 
 import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingError";
 
@@ -182,11 +183,17 @@ const ApplicationGroupsPagination = ({
 };
 
 const CompanyApplicationsPage = () => {
-  const [requestStatus, setRequestStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const managedJobsRecord = useAppSelector(selectManagedApplicationJobs);
 
-  const [jobsData, setJobsData] = useState(null);
+  const requestStatus =
+    managedJobsRecord.status === "error" &&
+    isCompanyProfileMissingError(managedJobsRecord.error)
+      ? "company-missing"
+      : managedJobsRecord.status;
 
-  const [errorMessage, setErrorMessage] = useState("");
+  const jobsData = managedJobsRecord.data;
+  const errorMessage = managedJobsRecord.error?.message || "";
 
   const [selectedStatus, setSelectedStatus] = useState("");
 
@@ -201,79 +208,29 @@ const CompanyApplicationsPage = () => {
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    const sortOption = getSortOptionByValue(
+      SORT_OPTIONS,
+      sortValue,
+      SORT_OPTIONS[0],
+    );
 
-    const fetchApplicationJobs = async () => {
-      try {
-        setRequestStatus("loading");
-
-        setErrorMessage("");
-
-        const sortOption = getSortOptionByValue(
-          SORT_OPTIONS,
-          sortValue,
-          SORT_OPTIONS[0],
-        );
-
-        const params = {
-          page,
-          limit: 10,
-
-          sortBy: sortOption.sortBy,
-
-          order: sortOption.order,
-        };
-
-        if (selectedStatus) {
-          params.status = selectedStatus;
-        }
-
-        if (search) {
-          params.search = search;
-        }
-
-        const result = await listManagedApplicationJobs(params);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setJobsData(result.data);
-
-        setRequestStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        if (isCompanyProfileMissingError(normalizedError)) {
-          setJobsData(null);
-
-          setRequestStatus("company-missing");
-
-          return;
-        }
-
-        /*
-         * Preserve existing groups
-         * when a search, filter,
-         * sort or pagination refresh
-         * fails.
-         */
-        setRequestStatus("error");
-      }
+    const params = {
+      page,
+      limit: 10,
+      sortBy: sortOption.sortBy,
+      order: sortOption.order,
     };
 
-    fetchApplicationJobs();
+    if (selectedStatus) {
+      params.status = selectedStatus;
+    }
 
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [page, selectedStatus, sortValue, search, loadAttempt]);
+    if (search) {
+      params.search = search;
+    }
+
+    dispatch(fetchManagedApplicationJobs(params));
+  }, [dispatch, page, selectedStatus, sortValue, search, loadAttempt]);
 
   const handleSearchSubmit = (event) => {
     event.preventDefault();
