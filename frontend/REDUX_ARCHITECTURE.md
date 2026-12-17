@@ -44,7 +44,7 @@ Use Redux for shared server data and application-wide state, including the authe
 
 Keep transient presentation state local to components, including modal visibility, mobile navigation, temporary search input, form values, selected files, upload progress and AI panel interaction state. Keep URL-driven filters in React Router search parameters where appropriate.
 
-File objects, Blob values and other non-serializable browser objects must not be stored in Redux. Existing upload and PDF-viewing flows continue to use the Axios API modules directly.
+File objects, Blob values and other non-serializable browser objects must not be stored in Redux. Existing upload and PDF-viewing flows continue to use the Axios API modules directly. AI generation panels currently keep their generated result and interaction state local to the panel because those results are scoped to the mounted workflow; they can move into a dedicated AI slice if later screens need to share or restore them.
 
 ## Explicit exclusions
 
