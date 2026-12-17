@@ -14,7 +14,8 @@ import {
   X,
 } from "lucide-react";
 
-import { generateCandidateComparison } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobCandidateComparison } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -228,7 +229,7 @@ const getInitials = (name) => {
     .toUpperCase();
 };
 
-const CompanyCandidateComparisonCard = ({
+const Company
   jobId,
   availability,
   selectedApplications,
@@ -329,7 +330,7 @@ const CompanyCandidateComparisonCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateCandidateComparison(jobId, selectedIds);
+      const result = await dispatch(generateJobCandidateComparison({ jobId, applicationIds: selectedIds })).unwrap();
 
       setGeneratedComparison(result.data.comparison);
       setGeneratedUsage(result.data.usage);
