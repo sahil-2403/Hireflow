@@ -1,6 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-import { fetchMyCandidateProfile } from "./candidatesThunks";
+import {
+  fetchMyCandidateProfile,
+  saveCandidateProfile,
+} from "./candidatesThunks";
 
 const initialState = {
   myProfile: {
@@ -37,6 +40,12 @@ const candidatesSlice = createSlice({
         state.myProfile.error = "";
         state.myProfile.statusCode = null;
         state.myProfile.currentRequestId = null;
+      })
+      .addCase(saveCandidateProfile.fulfilled, (state, action) => {
+        state.myProfile.data = action.payload.data;
+        state.myProfile.status = "success";
+        state.myProfile.error = "";
+        state.myProfile.statusCode = null;
       })
       .addCase(fetchMyCandidateProfile.rejected, (state, action) => {
         if (state.myProfile.currentRequestId !== action.meta.requestId) return;
