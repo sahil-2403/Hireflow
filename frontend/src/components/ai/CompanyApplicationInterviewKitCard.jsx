@@ -10,7 +10,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
-import { generateApplicationInterviewKit } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateInterviewKit } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -117,7 +118,7 @@ const EvaluationChecklist = ({ items }) => {
   );
 };
 
-const CompanyApplicationInterviewKitCard = ({
+const Company
   applicationId,
   availability,
   isResultVisible = false,
@@ -177,7 +178,7 @@ const CompanyApplicationInterviewKitCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateApplicationInterviewKit(applicationId);
+      const result = await dispatch(generateInterviewKit(applicationId)).unwrap();
 
       setGeneratedInterviewKit(result.data.interviewKit);
       setGeneratedUsage(result.data.usage);
