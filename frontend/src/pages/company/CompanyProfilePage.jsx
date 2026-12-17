@@ -10,13 +10,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
   createCompanyProfile as createCompanyProfileRequest,
-  deleteCompanyLogo,
   uploadCompanyLogo,
 } from "../../api/company.api";
 import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
   createMyCompanyProfile,
   fetchMyCompany,
+  removeMyCompanyLogo,
   saveMyCompanyProfile,
 } from "../../features/companies/companiesThunks";
 import {
@@ -417,7 +417,7 @@ const CompanyProfilePage = () => {
 
       notify.success(result.message || "Company logo updated successfully.");
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setLogoError(normalizedError.message);
     } finally {
@@ -438,7 +438,7 @@ const CompanyProfilePage = () => {
       setIsDeletingLogo(true);
       setLogoError("");
 
-      const result = await deleteCompanyLogo();
+      const result = await dispatch(removeMyCompanyLogo()).unwrap();
 
       dispatch(setMyCompanyProfile(result.data));
       clearSelectedLogo();
