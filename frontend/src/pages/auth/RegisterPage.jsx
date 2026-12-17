@@ -8,7 +8,9 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { googleRegister, registerUser } from "../../api/auth.api";
+import { registerUser } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { registerWithGoogle } from "../../features/auth/authThunks";
 
 import PasswordField from "../../components/common/PasswordField";
 
@@ -72,6 +74,7 @@ const getRoleButtonClassName = (isSelected) => {
 
 const RegisterPage = () => {
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const { signIn } = useAuth();
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
@@ -128,13 +131,12 @@ const RegisterPage = () => {
     setIsGoogleSubmitting(true);
 
     try {
-      const result = await googleRegister({
-        credential,
-        role: selectedRole,
-      });
+      const user = await dispatch(
+        registerWithGoogle({ credential, role: selectedRole }),
+      ).unwrap();
 
-      signIn(result.data.user);
-      navigateToDashboard(result.data.user.role);
+      signIn(user);
+      navigateToDashboard(user.role);
     } catch (error) {
       const normalizedError = getApiError(error);
 
