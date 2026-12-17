@@ -64,7 +64,6 @@ const companiesSlice = createSlice({
 
     addRequestCases(fetchCompanyRecruiters, "recruiters");
     addRequestCases(fetchMyCompanyMemberProfile, "memberProfile");
-    addRequestCases(saveMyCompanyProfile, "profile", (payload) => payload.data);
     addRequestCases(saveMyCompanyMemberProfile, "memberProfile", (payload) => payload.data);
 
     builder
@@ -85,6 +84,11 @@ const companiesSlice = createSlice({
         state.profile.status = action.payload?.statusCode === 404 ? "missing" : "error";
         state.profile.error = action.payload || { message: "Unable to load company profile." };
         state.profile.currentRequestId = null;
+      })
+      .addCase(saveMyCompanyProfile.fulfilled, (state, action) => {
+        state.profile.data = action.payload.data;
+        state.profile.status = "success";
+        state.profile.error = null;
       })
       .addCase(createCompanyRecruiter.fulfilled, (state, action) => {
         if (Array.isArray(state.recruiters.data) && action.payload?.data) {
