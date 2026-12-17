@@ -125,6 +125,8 @@ const Company
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedInterviewKit, setGeneratedInterviewKit] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
