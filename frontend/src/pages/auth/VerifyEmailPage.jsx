@@ -4,7 +4,8 @@ import { Link2Off, LoaderCircle } from "lucide-react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
 
-import { verifyEmail } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { confirmEmailVerification } from "../../features/auth/authThunks";
 
 import AuthPageShell from "../../components/auth/AuthPageShell";
 import AuthResultState from "../../components/auth/AuthResultState";
@@ -20,6 +21,7 @@ const MISSING_TOKEN_MESSAGE =
   "The verification token is missing. Request a new verification email to continue.";
 
 const VerifyEmailPage = () => {
+  const dispatch = useAppDispatch();
   const { token } = useParams();
 
   const navigate = useNavigate();
@@ -52,7 +54,7 @@ const VerifyEmailPage = () => {
       requestStateRef.current = {
         token,
 
-        promise: verifyEmail(token),
+        promise: dispatch(confirmEmailVerification(token)).unwrap(),
 
         handled: false,
       };
@@ -85,7 +87,7 @@ const VerifyEmailPage = () => {
 
         requestStateRef.current.handled = true;
 
-        const normalizedError = getApiError(error);
+        const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
         setStatus("error");
 
