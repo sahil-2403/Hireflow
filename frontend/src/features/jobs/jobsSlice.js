@@ -12,6 +12,7 @@ const initialState = {
     status: "loading",
     error: "",
     recommendedMode: false,
+    currentRequestId: null,
   },
   detail: { jobId: null, data: null, status: "idle", error: "" },
   match: { jobId: null, data: null, status: "idle", error: "" },
@@ -31,20 +32,25 @@ const jobsSlice = createSlice({
   extraReducers: (builder) => {
     const addListCases = (thunk, recommendedMode) => {
       builder
-        .addCase(thunk.pending, (state) => {
+        .addCase(thunk.pending, (state, action) => {
           state.list.status = "loading";
           state.list.error = "";
+          state.list.currentRequestId = action.meta.requestId;
         })
         .addCase(thunk.fulfilled, (state, action) => {
+          if (state.list.currentRequestId !== action.meta.requestId) return;
           state.list.data = action.payload;
           state.list.status = "success";
           state.list.error = "";
           state.list.recommendedMode = recommendedMode;
+          state.list.currentRequestId = null;
         })
         .addCase(thunk.rejected, (state, action) => {
+          if (state.list.currentRequestId !== action.meta.requestId) return;
           state.list.status = "error";
           state.list.error =
             action.payload || "Unable to load jobs. Please try again.";
+          state.list.currentRequestId = null;
         });
     };
 
