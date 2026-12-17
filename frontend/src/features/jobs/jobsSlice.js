@@ -5,6 +5,7 @@ import {
   createCompanyJob,
   fetchManagedJobById,
   fetchManagedJobs,
+  fetchHomeLatestJobs,
   fetchPublicJobs,
   fetchRecommendedJobs,
   updateCompanyJob,
@@ -15,6 +16,7 @@ import {
 } from "./jobDetailsThunks";
 
 const initialState = {
+  homeLatest: { data: [], status: "idle", error: "" },
   list: {
     data: null,
     status: "loading",
@@ -76,6 +78,20 @@ const jobsSlice = createSlice({
     addListCases(fetchRecommendedJobs, true);
 
     builder
+      .addCase(fetchHomeLatestJobs.pending, (state) => {
+        state.homeLatest.status = "loading";
+        state.homeLatest.error = "";
+      })
+      .addCase(fetchHomeLatestJobs.fulfilled, (state, action) => {
+        state.homeLatest.data = action.payload;
+        state.homeLatest.status = "success";
+        state.homeLatest.error = "";
+      })
+      .addCase(fetchHomeLatestJobs.rejected, (state, action) => {
+        state.homeLatest.data = [];
+        state.homeLatest.status = "error";
+        state.homeLatest.error = action.payload || "Unable to load latest jobs.";
+      })
       .addCase(fetchManagedJobs.pending, (state, action) => {
         state.managed.status = "loading";
         state.managed.error = null;
@@ -182,6 +198,7 @@ const jobsSlice = createSlice({
 export const { clearJobList, clearJobMatch, clearManagedJob } = jobsSlice.actions;
 
 export const selectJobList = (state) => state.jobs.list;
+export const selectHomeLatestJobs = (state) => state.jobs.homeLatest;
 export const selectManagedJobs = (state) => state.jobs.managed;
 export const selectManagedJob = (state) => state.jobs.managedJob;
 
