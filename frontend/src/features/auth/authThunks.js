@@ -7,7 +7,6 @@ import {
   login,
   logout,
   logoutAllDevices,
-  refreshSession,
   registerUser,
 } from "../../api/auth.api";
 
@@ -24,23 +23,8 @@ const getSessionUser = async () => {
   try {
     const result = await getCurrentUser();
     return result.data;
-  } catch (error) {
-    const requestUrl = error?.config?.url || "";
-    const alreadyRefreshed = Boolean(
-      error?.config?._authRetry || requestUrl.includes("/auth/refresh-token"),
-    );
-
-    if (alreadyRefreshed) {
-      return null;
-    }
-
-    try {
-      await refreshSession();
-      const result = await getCurrentUser();
-      return result.data;
-    } catch {
-      return null;
-    }
+  } catch {
+    return null;
   }
 };
 
