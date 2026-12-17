@@ -8,7 +8,8 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { googleLogin, login } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { loginUser, loginWithGoogle } from "../../features/auth/authThunks";
 
 import AuthPageShell from "../../components/auth/AuthPageShell";
 import AuthVisualPanel from "../../components/auth/AuthVisualPanel";
@@ -34,6 +35,7 @@ const LoginPage = () => {
 
   const navigate = useNavigate();
 
+  const dispatch = useAppDispatch();
   const { signIn } = useAuth();
 
   const [apiError, setApiError] = useState("");
@@ -99,8 +101,8 @@ const LoginPage = () => {
     setIsGoogleSubmitting(true);
 
     try {
-      const result = await googleLogin(credential);
-      completeSignIn(result.data.user);
+      const user = await dispatch(loginWithGoogle(credential)).unwrap();
+      completeSignIn(user);
     } catch (error) {
       const normalizedError = getApiError(error);
       setApiError(normalizedError.message);
@@ -113,8 +115,8 @@ const LoginPage = () => {
     setApiError("");
 
     try {
-      const result = await login(formData);
-      completeSignIn(result.data.user);
+      const user = await dispatch(loginUser(formData)).unwrap();
+      completeSignIn(user);
     } catch (error) {
       const normalizedError = getApiError(error);
 
