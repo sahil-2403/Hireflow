@@ -517,11 +517,6 @@ const LatestJobsSection = () => {
     dispatch(fetchHomeLatestJobs());
   }, [dispatch, loadAttempt]);
 
-  return (  return () => {
-      shouldIgnore = true;
-    };
-  }, [loadAttempt]);
-
   return (
     <section>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
