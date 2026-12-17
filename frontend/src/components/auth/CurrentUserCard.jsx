@@ -1,34 +1,22 @@
-import { useEffect, useState } from "react";
-
-import { getCurrentUser } from "../../api/auth.api";
-
-import getApiError from "../../utils/getApiError";
+import { useAppSelector } from "../../app/hooks";
+import {
+  selectCurrentUser,
+  selectAuthStatus,
+} from "../../features/auth/authSelectors";
 
 const CurrentUserCard = () => {
-  const [status, setStatus] = useState("loading");
+  const currentUser = useAppSelector(selectCurrentUser);
+  const authStatus = useAppSelector(selectAuthStatus);
 
-  const [currentUser, setCurrentUser] = useState(null);
+  const status =
+    authStatus === "checking"
+      ? "loading"
+      : currentUser
+        ? "success"
+        : "error";
 
-  const [errorMessage, setErrorMessage] = useState("");
-
-  useEffect(() => {
-    const fetchCurrentUser = async () => {
-      try {
-        const result = await getCurrentUser();
-
-        setCurrentUser(result.data);
-        setStatus("success");
-      } catch (error) {
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        setStatus("error");
-      }
-    };
-
-    fetchCurrentUser();
-  }, []);
+  const errorMessage =
+    status === "error" ? "There is no active authenticated session." : "";
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
@@ -57,7 +45,6 @@ const CurrentUserCard = () => {
         <div className="mt-4 grid gap-3 text-sm">
           <div>
             <p className="font-medium text-slate-500">Username</p>
-
             <p className="font-semibold text-slate-900">
               {currentUser.username || "Not available"}
             </p>
@@ -65,13 +52,11 @@ const CurrentUserCard = () => {
 
           <div>
             <p className="font-medium text-slate-500">Email</p>
-
             <p className="font-semibold text-slate-900">{currentUser.email}</p>
           </div>
 
           <div>
             <p className="font-medium text-slate-500">Role</p>
-
             <p className="font-semibold capitalize text-slate-900">
               {currentUser.role}
             </p>
