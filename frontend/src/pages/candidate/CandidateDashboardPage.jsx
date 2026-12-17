@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 
-import { listMyApplications } from "../../api/application.api";
-
-import { getMyCandidateProfile } from "../../api/candidate.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchMyApplications } from "../../features/applications/applicationsThunks";
+import { selectMyApplications } from "../../features/applications/applicationsSlice";
+import { fetchMyCandidateProfile } from "../../features/candidates/candidatesThunks";
+import { selectMyCandidateProfile } from "../../features/candidates/candidatesSlice";
 
 import CandidateDashboardOverview, {
   CandidateAiWorkspaceCard,
@@ -14,7 +16,6 @@ import PageHero from "../../components/ui/PageHero";
 
 import useAuth from "../../hooks/useAuth";
 
-import getApiError from "../../utils/getApiError";
 
 const getDisplayName = (user) => {
   return user?.firstName || user?.username || user?.email || "there";
@@ -23,122 +24,32 @@ const getDisplayName = (user) => {
 const CandidateDashboardPage = () => {
   const { user } = useAuth();
 
-  const [profileState, setProfileState] = useState({
-    status: "loading",
-    profile: null,
-    errorMessage: "",
-  });
+  const dispatch = useAppDispatch();
+  const profileRecord = useAppSelector(selectMyCandidateProfile);
+  const applicationsRecord = useAppSelector(selectMyApplications);
 
-  const [applicationsState, setApplicationsState] = useState({
-    status: "loading",
-    applicationsData: null,
-    errorMessage: "",
-  });
+  const profileState = {
+    status: profileRecord.status,
+    profile: profileRecord.data,
+    errorMessage: profileRecord.error,
+  };
+
+  const applicationsState = {
+    status: applicationsRecord.status,
+    applicationsData: applicationsRecord.data,
+    errorMessage: applicationsRecord.error,
+  };
 
   const [profileLoadAttempt, setProfileLoadAttempt] = useState(0);
-
   const [applicationsLoadAttempt, setApplicationsLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchProfile = async () => {
-      setProfileState((currentState) => ({
-        ...currentState,
-        status: "loading",
-        errorMessage: "",
-      }));
-
-      try {
-        const result = await getMyCandidateProfile();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setProfileState({
-          status: "success",
-          profile: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (normalizedError.statusCode === 404) {
-          setProfileState({
-            status: "missing",
-            profile: null,
-            errorMessage: normalizedError.message,
-          });
-
-          return;
-        }
-
-        setProfileState({
-          status: "error",
-          profile: null,
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchProfile();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [profileLoadAttempt]);
+    dispatch(fetchMyCandidateProfile());
+  }, [dispatch, profileLoadAttempt]);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchApplications = async () => {
-      setApplicationsState((currentState) => ({
-        ...currentState,
-        status: "loading",
-        errorMessage: "",
-      }));
-
-      try {
-        const result = await listMyApplications({
-          page: 1,
-          limit: 5,
-        });
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setApplicationsState({
-          status: "success",
-          applicationsData: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setApplicationsState({
-          status: "error",
-          applicationsData: null,
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchApplications();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [applicationsLoadAttempt]);
+    dispatch(fetchMyApplications({ page: 1, limit: 5 }));
+  }, [dispatch, applicationsLoadAttempt]);
 
   return (
     <div className="grid gap-5">
