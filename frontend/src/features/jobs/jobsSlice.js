@@ -1,6 +1,11 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-import { fetchPublicJobs, fetchRecommendedJobs } from "./jobsThunks";
+import {
+  changeManagedJobStatus,
+  fetchManagedJobs,
+  fetchPublicJobs,
+  fetchRecommendedJobs,
+} from "./jobsThunks";
 import {
   fetchPublicJobDetails,
   fetchRecommendedJobMatch,
@@ -16,6 +21,12 @@ const initialState = {
   },
   detail: { jobId: null, data: null, status: "idle", error: "" },
   match: { jobId: null, data: null, status: "idle", error: "" },
+  managed: {
+    data: null,
+    status: "loading",
+    error: null,
+    currentRequestId: null,
+  },
 };
 
 const jobsSlice = createSlice({
@@ -56,6 +67,29 @@ const jobsSlice = createSlice({
 
     addListCases(fetchPublicJobs, false);
     addListCases(fetchRecommendedJobs, true);
+
+    builder
+      .addCase(fetchManagedJobs.pending, (state, action) => {
+        state.managed.status = "loading";
+        state.managed.error = null;
+        state.managed.currentRequestId = action.meta.requestId;
+      })
+      .addCase(fetchManagedJobs.fulfilled, (state, action) => {
+        if (state.managed.currentRequestId !== action.meta.requestId) return;
+        state.managed.data = action.payload;
+        state.managed.status = "success";
+        state.managed.error = null;
+        state.managed.currentRequestId = null;
+      })
+      .addCase(fetchManagedJobs.rejected, (state, action) => {
+        if (state.managed.currentRequestId !== action.meta.requestId) return;
+        state.managed.status = "error";
+        state.managed.error = action.payload || { message: "Unable to load managed jobs." };
+        state.managed.currentRequestId = null;
+      })
+      .addCase(changeManagedJobStatus.rejected, (state, action) => {
+        state.managed.error = action.payload || { message: "Unable to update job status." };
+      });
 
     builder
       .addCase(fetchPublicJobDetails.pending, (state, action) => {
