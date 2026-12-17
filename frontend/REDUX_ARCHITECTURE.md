@@ -1,0 +1,57 @@
+# Frontend Redux Toolkit architecture
+
+Hireflow uses Redux Toolkit for shared application state and asynchronous feature operations. RTK Query is intentionally not used.
+
+## Store
+
+The central store is configured in `src/app/store.js`. React components access it through the Redux Provider in `src/main.jsx`.
+
+Shared hooks are exported from `src/app/hooks.js`:
+
+- `useAppDispatch`
+- `useAppSelector`
+
+## Feature state
+
+| Feature | Responsibility |
+| --- | --- |
+| `auth` | Current user, authentication status, session bootstrap, login and logout |
+| `jobs` | Public/recommended listings, job details, match data and company-managed jobs |
+| `applications` | Candidate applications, summaries, company application groups, applicant pipelines and details |
+| `candidates` | Candidate profile data and profile save operations |
+| `companies` | Company profile, company member profile and recruiter management |
+| `analytics` | Company overview, hiring funnel, top jobs and top applicants |
+
+Each feature keeps its asynchronous operations in `*Thunks.js` and state transitions in `*Slice.js`. Selectors are exported alongside the relevant slice when needed.
+
+## API communication
+
+Existing Axios API modules remain the only HTTP layer. Async thunks call those modules; components dispatch thunks and select state rather than making page-level fetch requests for migrated features.
+
+The existing Axios configuration remains responsible for:
+
+- Cookie-based authentication and `withCredentials`
+- CSRF handling
+- Request/response interceptors
+- Session refresh and retry behavior
+- Upload and binary response handling
+
+Authentication tokens are not persisted in localStorage.
+
+## State ownership
+
+Use Redux for shared server data and application-wide state, including the authenticated user, jobs, applications, candidate/company profiles and analytics.
+
+Keep transient presentation state local to components, including modal visibility, mobile navigation, temporary search input, form values, selected files, upload progress and AI panel interaction state. Keep URL-driven filters in React Router search parameters where appropriate.
+
+File objects, Blob values and other non-serializable browser objects must not be stored in Redux. Existing upload and PDF-viewing flows continue to use the Axios API modules directly.
+
+## Explicit exclusions
+
+- RTK Query / `createApi`
+- Redux Saga
+- A separate redux-thunk package (RTK includes thunk middleware)
+- New automated test infrastructure
+- New GitHub Actions or CI/CD workflows
+
+The migration is being developed on `feature/redux-toolkit-migration`. Do not commit directly to `main` or merge this branch into `main` without explicit approval.
