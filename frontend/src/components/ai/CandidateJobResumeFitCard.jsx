@@ -4,7 +4,8 @@ import { ChevronDown, LoaderCircle } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
-import { generateCandidateJobResumeFit } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobResumeFit } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -225,7 +226,7 @@ const FitResultToggle = ({ fit, isOpen, onToggle }) => {
   );
 };
 
-const CandidateJobResumeFitCard = ({
+const Candidate
   jobId,
   availabilityStatus,
   availability,
@@ -266,7 +267,7 @@ const CandidateJobResumeFitCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateCandidateJobResumeFit(jobId);
+      const result = await dispatch(generateJobResumeFit(jobId)).unwrap();
 
       setGeneratedFit(result.data.fit);
       setGeneratedUsage(result.data.usage);
