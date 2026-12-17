@@ -22,8 +22,6 @@ const AuthInterceptor = ({ children }) => {
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    dispatch(bootstrapAuth());
-
     const responseInterceptor = apiClient.interceptors.response.use(
       (response) => response,
       async (error) => {
@@ -56,6 +54,8 @@ const AuthInterceptor = ({ children }) => {
         return Promise.reject(error);
       },
     );
+
+    dispatch(bootstrapAuth());
 
     return () => {
       apiClient.interceptors.response.eject(responseInterceptor);
