@@ -4,6 +4,7 @@ import authReducer from "../features/auth/authSlice";
 import jobsReducer from "../features/jobs/jobsSlice";
 import applicationsReducer from "../features/applications/applicationsSlice";
 import candidatesReducer from "../features/candidates/candidatesSlice";
+import analyticsReducer from "../features/analytics/analyticsSlice";
 
 const store = configureStore({
   reducer: {
@@ -11,6 +12,7 @@ const store = configureStore({
     jobs: jobsReducer,
     applications: applicationsReducer,
     candidates: candidatesReducer,
+    analytics: analyticsReducer,
   },
 });
 
