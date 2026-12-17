@@ -239,6 +239,8 @@ const Company
   onRemoveSelected,
   onClearSelected,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedComparison, setGeneratedComparison] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
