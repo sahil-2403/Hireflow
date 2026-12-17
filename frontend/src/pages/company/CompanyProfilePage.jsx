@@ -437,7 +437,7 @@ const CompanyProfilePage = () => {
 
       const result = await deleteCompanyLogo();
 
-      setCompany(result.data);
+      dispatch(setMyCompanyProfile(result.data));
       clearSelectedLogo();
 
       notify.success(result.message || "Company logo removed successfully.");
