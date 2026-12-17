@@ -181,6 +181,8 @@ const Company
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedReview, setGeneratedReview] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
