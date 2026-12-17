@@ -111,3 +111,20 @@ export const updateCompanyJob = createAsyncThunk(
     }
   },
 );
+
+export const fetchHomeLatestJobs = createAsyncThunk(
+  "jobs/fetchHomeLatestJobs",
+  async (_, { rejectWithValue }) => {
+    try {
+      const result = await listPublicJobs({
+        page: 1,
+        limit: 3,
+        sortBy: "createdAt",
+        order: "desc",
+      });
+      return result.data?.jobs ?? [];
+    } catch (error) {
+      return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
