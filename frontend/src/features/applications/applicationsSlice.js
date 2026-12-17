@@ -6,7 +6,6 @@ import {
   fetchManagedApplicationJobs,
   fetchManagedJobApplications,
   fetchManagedApplicationDetails,
-  changeManagedApplicationStatus,
 } from "./applicationsThunks";
 
 const initialState = {
