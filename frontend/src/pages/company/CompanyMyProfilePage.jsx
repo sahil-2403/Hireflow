@@ -14,10 +14,15 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  getMyCompanyMemberProfile,
-  updateMyCompanyMemberProfile,
-} from "../../api/companyMember.api";
+  fetchMyCompanyMemberProfile,
+  saveMyCompanyMemberProfile,
+} from "../../features/companies/companiesThunks";
+import {
+  selectMyCompanyMemberProfile,
+  setMyCompanyMemberProfile,
+} from "../../features/companies/companiesSlice";
 
 import ProfileIdentityCard from "../../components/account/ProfileIdentityCard";
 
@@ -174,10 +179,16 @@ const AccountInfoCard = ({ user, profile }) => {
 const CompanyMyProfilePage = () => {
   const { user, updateUser } = useAuth();
 
-  const [pageStatus, setPageStatus] = useState("loading");
-  const [mode, setMode] = useState("edit");
-  const [profile, setProfile] = useState(null);
-  const [apiError, setApiError] = useState("");
+  const dispatch = useAppDispatch();
+  const profileRecord = useAppSelector(selectMyCompanyMemberProfile);
+  const profile = profileRecord.data;
+  const mode = profileRecord.status === "missing" ? "create" : "edit";
+  const pageStatus =
+    profileRecord.status === "success" || profileRecord.status === "missing"
+      ? "ready"
+      : profileRecord.status;
+  const apiError = profileRecord.error?.message || "";
+  const [formError, setFormError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   const {
@@ -198,79 +209,37 @@ const CompanyMyProfilePage = () => {
   }, [watchedValues, user]);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchMyCompanyMemberProfile());
+  }, [dispatch, loadAttempt]);
 
-    const loadProfile = async () => {
-      try {
-        const result = await getMyCompanyMemberProfile();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setProfile(result.data);
-        setMode("edit");
-        setApiError("");
-        reset(getDefaultValues(result.data));
-        setPageStatus("ready");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (isCompanyProfileMissingError(normalizedError)) {
-          setProfile(null);
-          setApiError(normalizedError.message);
-          setPageStatus("company-missing");
-          return;
-        }
-
-        if (isCompanyOwnerProfileMissingError(normalizedError)) {
-          setProfile(null);
-          setMode("create");
-          setApiError("");
-          reset(getDefaultValues());
-          setPageStatus("ready");
-          return;
-        }
-
-        setApiError(normalizedError.message);
-        setPageStatus("error");
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [loadAttempt, reset]);
+  useEffect(() => {
+    if (profileRecord.status === "success") {
+      reset(getDefaultValues(profileRecord.data));
+    } else if (profileRecord.status === "missing") {
+      reset(getDefaultValues());
+    }
+  }, [profileRecord.status, profileRecord.data, reset]);
 
   const handleRetryLoad = () => {
-    setApiError("");
-    setPageStatus("loading");
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
   };
 
   const onSubmit = async (formData) => {
-    setApiError("");
+    setFormError("");
 
     const payload = convertFormDataToPayload(formData);
 
     try {
-      const result = await updateMyCompanyMemberProfile(payload);
+      const result = await dispatch(saveMyCompanyMemberProfile(payload)).unwrap();
 
-      setProfile(result.data);
-      setMode("edit");
+      dispatch(setMyCompanyMemberProfile(result.data));
       reset(getDefaultValues(result.data));
 
       notify.success(result.message || "Profile updated successfully.");
     } catch (error) {
       const normalizedError = getApiError(error);
 
-      setApiError(normalizedError.message);
+      setFormError(normalizedError.message);
     }
   };
 
