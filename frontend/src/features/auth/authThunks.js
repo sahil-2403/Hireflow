@@ -1,6 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 import {
+  deleteProfilePhoto,
   forgotPassword,
   getCurrentUser,
   googleLogin,
@@ -138,6 +139,17 @@ export const confirmEmailVerification = createAsyncThunk(
   async (token, { rejectWithValue }) => {
     try {
       return await verifyEmail(token);
+    } catch (error) {
+      return rejectWithValue(getRejectedPayload(error));
+    }
+  },
+);
+
+export const removeProfilePhoto = createAsyncThunk(
+  "auth/removeProfilePhoto",
+  async (_, { rejectWithValue }) => {
+    try {
+      return await deleteProfilePhoto();
     } catch (error) {
       return rejectWithValue(getRejectedPayload(error));
     }
