@@ -8,8 +8,6 @@ import { BrowserRouter } from "react-router-dom";
 
 import store from "./app/store";
 
-import { AuthProvider } from "./features/auth/AuthContext";
-
 import AuthInterceptor from "./features/auth/AuthInterceptor";
 
 import AppToaster from "./components/feedback/AppToaster";
@@ -22,11 +20,9 @@ createRoot(document.getElementById("root")).render(
   <StrictMode>
     <Provider store={store}>
       <BrowserRouter>
-        <AuthProvider>
-          <AuthInterceptor />
-
+        <AuthInterceptor>
           <App />
-        </AuthProvider>
+        </AuthInterceptor>
 
         <AppToaster />
       </BrowserRouter>
