@@ -12,7 +12,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-import { generateApplicationResumeReview } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateApplicationReview } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -173,7 +174,7 @@ const ResumeReviewMetric = ({
   );
 };
 
-const CompanyApplicationResumeReviewCard = ({
+const Company
   applicationId,
   availability,
   isResultVisible = false,
@@ -228,7 +229,7 @@ const CompanyApplicationResumeReviewCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateApplicationResumeReview(applicationId);
+      const result = await dispatch(generateApplicationReview(applicationId)).unwrap();
 
       setGeneratedReview(result.data.review);
       setGeneratedUsage(result.data.usage);
