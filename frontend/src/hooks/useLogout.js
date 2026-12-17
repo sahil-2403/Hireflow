@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../app/hooks";
 import { logoutFromServer } from "../features/auth/authThunks";
 
-import useAuth from "./useAuth";
 
 const useLogout = () => {
   const navigate = useNavigate();
