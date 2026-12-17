@@ -1,6 +1,7 @@
 import { createAsyncThunk } from "@reduxjs/toolkit";
 
 import {
+  forgotPassword,
   getCurrentUser,
   googleLogin,
   googleRegister,
@@ -8,6 +9,9 @@ import {
   logout,
   logoutAllDevices,
   registerUser,
+  resendVerificationEmail,
+  resetPassword,
+  verifyEmail,
 } from "../../api/auth.api";
 
 const getRejectedPayload = (error) => ({
@@ -90,6 +94,50 @@ export const logoutFromServer = createAsyncThunk(
   async ({ logoutFromAllDevices = false } = {}, { rejectWithValue }) => {
     try {
       return logoutFromAllDevices ? await logoutAllDevices() : await logout();
+    } catch (error) {
+      return rejectWithValue(getRejectedPayload(error));
+    }
+  },
+);
+
+export const requestPasswordReset = createAsyncThunk(
+  "auth/forgotPassword",
+  async (email, { rejectWithValue }) => {
+    try {
+      return await forgotPassword(email);
+    } catch (error) {
+      return rejectWithValue(getRejectedPayload(error));
+    }
+  },
+);
+
+export const resendEmailVerification = createAsyncThunk(
+  "auth/resendVerification",
+  async (email, { rejectWithValue }) => {
+    try {
+      return await resendVerificationEmail(email);
+    } catch (error) {
+      return rejectWithValue(getRejectedPayload(error));
+    }
+  },
+);
+
+export const confirmPasswordReset = createAsyncThunk(
+  "auth/resetPassword",
+  async ({ token, passwordData }, { rejectWithValue }) => {
+    try {
+      return await resetPassword(token, passwordData);
+    } catch (error) {
+      return rejectWithValue(getRejectedPayload(error));
+    }
+  },
+);
+
+export const confirmEmailVerification = createAsyncThunk(
+  "auth/verifyEmail",
+  async (token, { rejectWithValue }) => {
+    try {
+      return await verifyEmail(token);
     } catch (error) {
       return rejectWithValue(getRejectedPayload(error));
     }
