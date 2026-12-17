@@ -4,7 +4,12 @@ import { BriefcaseBusiness, LoaderCircle, Plus, Search } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
-import { listManagedJobs, updateManagedJobStatus } from "../../api/job.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import {
+  changeManagedJobStatus,
+  fetchManagedJobs,
+} from "../../features/jobs/jobsThunks";
+import { selectManagedJobs } from "../../features/jobs/jobsSlice";
 
 import CompanyManagedJobRow from "../../components/company/CompanyManagedJobRow";
 import CompanySetupRequired from "../../components/company/CompanySetupRequired";
@@ -106,11 +111,17 @@ const JobsPagination = ({ pagination, onPreviousPage, onNextPage }) => {
 };
 
 const CompanyJobsPage = () => {
-  const [requestStatus, setRequestStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const managedJobsState = useAppSelector(selectManagedJobs);
 
-  const [jobsData, setJobsData] = useState(null);
+  const requestStatus =
+    managedJobsState.status === "error" &&
+    isCompanyProfileMissingError(managedJobsState.error)
+      ? "company-missing"
+      : managedJobsState.status;
 
-  const [errorMessage, setErrorMessage] = useState("");
+  const jobsData = managedJobsState.data;
+  const errorMessage = managedJobsState.error?.message || "";
 
   const [selectedStatus, setSelectedStatus] = useState("");
 
@@ -127,69 +138,18 @@ const CompanyJobsPage = () => {
   const [updatingJobId, setUpdatingJobId] = useState(null);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    const params = { page, limit: 10 };
 
-    const fetchJobs = async () => {
-      try {
-        setRequestStatus("loading");
+    if (selectedStatus) {
+      params.status = selectedStatus;
+    }
 
-        setErrorMessage("");
+    if (search) {
+      params.search = search;
+    }
 
-        const params = {
-          page,
-          limit: 10,
-        };
-
-        if (selectedStatus) {
-          params.status = selectedStatus;
-        }
-
-        if (search) {
-          params.search = search;
-        }
-
-        const result = await listManagedJobs(params);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setJobsData(result.data);
-
-        setRequestStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        if (isCompanyProfileMissingError(normalizedError)) {
-          setJobsData(null);
-
-          setRequestStatus("company-missing");
-
-          return;
-        }
-
-        /*
-         * Keep previously loaded jobs
-         * visible if a search, filter,
-         * pagination or status refresh
-         * fails.
-         */
-        setRequestStatus("error");
-      }
-    };
-
-    fetchJobs();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [page, selectedStatus, search, refreshKey, loadAttempt]);
+    dispatch(fetchManagedJobs(params));
+  }, [dispatch, page, selectedStatus, search, refreshKey, loadAttempt]);
 
   const handleStatusFilterChange = (event) => {
     setSelectedStatus(event.target.value);
@@ -235,7 +195,9 @@ const CompanyJobsPage = () => {
     try {
       setUpdatingJobId(jobId);
 
-      const result = await updateManagedJobStatus(jobId, nextStatus);
+      const result = await dispatch(
+        changeManagedJobStatus({ jobId, status: nextStatus }),
+      ).unwrap();
 
       notify.success(
         result.message ||
