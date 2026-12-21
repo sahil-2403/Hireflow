@@ -360,7 +360,7 @@ const CompanyProfilePage = () => {
             ? await createCompanyProfileRequest(payload, selectedLogo)
             : await dispatch(createMyCompanyProfile(payload)).unwrap();
 
-      if (selectedLogo) {
+      if (mode === "create" && selectedLogo) {
         dispatch(setMyCompanyProfile(result.data));
       }
 
