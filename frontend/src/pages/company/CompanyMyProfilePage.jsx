@@ -21,7 +21,6 @@ import {
 } from "../../features/companies/companiesThunks";
 import {
   selectMyCompanyMemberProfile,
-  setMyCompanyMemberProfile,
 } from "../../features/companies/companiesSlice";
 
 import ProfileIdentityCard from "../../components/account/ProfileIdentityCard";
@@ -235,7 +234,6 @@ const CompanyMyProfilePage = () => {
     try {
       const result = await dispatch(saveMyCompanyMemberProfile(payload)).unwrap();
 
-      dispatch(setMyCompanyMemberProfile(result.data));
       reset(getDefaultValues(result.data));
 
       notify.success(result.message || "Profile updated successfully.");
