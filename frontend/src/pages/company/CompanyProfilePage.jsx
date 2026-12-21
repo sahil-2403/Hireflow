@@ -360,7 +360,10 @@ const CompanyProfilePage = () => {
             ? await createCompanyProfileRequest(payload, selectedLogo)
             : await dispatch(createMyCompanyProfile(payload)).unwrap();
 
-      dispatch(setMyCompanyProfile(result.data));
+      if (selectedLogo) {
+        dispatch(setMyCompanyProfile(result.data));
+      }
+
       reset(getDefaultValues(result.data));
       clearSelectedLogo();
 
@@ -440,7 +443,6 @@ const CompanyProfilePage = () => {
 
       const result = await dispatch(removeMyCompanyLogo()).unwrap();
 
-      dispatch(setMyCompanyProfile(result.data));
       clearSelectedLogo();
 
       notify.success(result.message || "Company logo removed successfully.");
