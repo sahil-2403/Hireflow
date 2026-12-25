@@ -195,7 +195,7 @@ const ShortlistedCandidateCard = ({ candidate, position, jobId }) => {
   );
 };
 
-const Company
+const CompanySuggestedShortlistCard = ({
   jobId,
   availability,
   isResultVisible = false,
