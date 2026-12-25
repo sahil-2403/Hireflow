@@ -22,7 +22,7 @@ import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
   fetchPublicJobDetails,
   fetchRecommendedJobMatch,
-} from "../../features/jobs/jobDetailsThunks";
+} from "../../features/jobs/jobsThunks";
 import { submitJobApplication } from "../../features/applications/applicationsThunks";
 import { clearJobMatch } from "../../features/jobs/jobsSlice";
 import { selectJobDetail, selectJobMatch } from "../../features/jobs/jobsSelectors";
