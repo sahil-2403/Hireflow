@@ -2,7 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 import {
   fetchCandidateResumeInsights,
-  generateApplicationInterviewKit,
+  generateInterviewKit,
   generateApplicationReview,
   generateCandidateInsights,
   generateJobCandidateComparison,
@@ -13,7 +13,7 @@ import {
 
 const aiOperations = [
   fetchCandidateResumeInsights,
-  generateApplicationInterviewKit,
+  generateInterviewKit,
   generateApplicationReview,
   generateCandidateInsights,
   generateJobCandidateComparison,
