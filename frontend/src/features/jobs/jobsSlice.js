@@ -8,12 +8,10 @@ import {
   fetchHomeLatestJobs,
   fetchPublicJobs,
   fetchRecommendedJobs,
-  updateCompanyJob,
-} from "./jobsThunks";
-import {
   fetchPublicJobDetails,
   fetchRecommendedJobMatch,
-} from "./jobDetailsThunks";
+  updateCompanyJob,
+} from "./jobsThunks";
 
 const initialState = {
   homeLatest: { data: [], status: "idle", error: "", currentRequestId: null },
