@@ -315,9 +315,11 @@ Hireflow/
 │   ├── public/
 │   ├── src/
 │   │   ├── api/
+│   │   ├── app/             # Redux store and shared Redux hooks
 │   │   ├── assets/
 │   │   ├── components/
-│   │   ├── features/
+│   │   ├── config/
+│   │   ├── features/        # Feature slices, thunks, and constants
 │   │   ├── hooks/
 │   │   ├── layouts/
 │   │   ├── pages/
@@ -588,14 +590,13 @@ Production URLs:
 - Public users should use fictional data and non-sensitive test résumés
   because this is a portfolio deployment rather than a production hiring
   service.
-- Frontend automated tests, end-to-end browser tests, continuous
-  integration, production error tracking, and uptime monitoring are not
-  implemented yet.
+- Frontend automated tests and end-to-end browser tests are outside
+  the current project scope. The existing backend test suite is documented
+  in the backend package scripts.
+- Production error tracking and uptime monitoring are not implemented.
 
 ## Future Improvements
 
-- GitHub Actions continuous integration
-- End-to-end browser testing
 - Production error tracking
 - Automated uptime monitoring
 - Expanded recruiter permissions
