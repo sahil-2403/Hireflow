@@ -118,7 +118,7 @@ const EvaluationChecklist = ({ items }) => {
   );
 };
 
-const Company
+const CompanyApplicationInterviewKitCard = ({
   applicationId,
   availability,
   isResultVisible = false,
