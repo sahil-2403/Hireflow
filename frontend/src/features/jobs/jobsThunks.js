@@ -7,8 +7,12 @@ import {
   createManagedJob,
   updateManagedJob,
   updateManagedJobStatus,
+  getPublicJobById,
 } from "../../api/job.api";
-import { listRecommendedJobs } from "../../api/recommendation.api";
+import {
+  listRecommendedJobs,
+  getRecommendedJobMatch,
+} from "../../api/recommendation.api";
 
 const getErrorMessage = (error) =>
   error.response?.data?.message ||
@@ -125,6 +129,36 @@ export const fetchHomeLatestJobs = createAsyncThunk(
       return result.data?.jobs ?? [];
     } catch (error) {
       return rejectWithValue(getErrorMessage(error));
+    }
+  },
+);
+
+export const fetchPublicJobDetails = createAsyncThunk(
+  "jobs/fetchPublicJobDetails",
+  async (jobId, { rejectWithValue }) => {
+    try {
+      const result = await getPublicJobById(jobId);
+      return { jobId, job: result.data };
+    } catch (error) {
+      return rejectWithValue({
+        jobId,
+        message: getErrorMessage(error),
+      });
+    }
+  },
+);
+
+export const fetchRecommendedJobMatch = createAsyncThunk(
+  "jobs/fetchRecommendedJobMatch",
+  async (jobId, { rejectWithValue }) => {
+    try {
+      const result = await getRecommendedJobMatch(jobId);
+      return { jobId, match: result.data };
+    } catch (error) {
+      return rejectWithValue({
+        jobId,
+        message: getErrorMessage(error),
+      });
     }
   },
 );
