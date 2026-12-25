@@ -174,7 +174,7 @@ const ResumeReviewMetric = ({
   );
 };
 
-const Company
+const CompanyApplicationResumeReviewCard = ({
   applicationId,
   availability,
   isResultVisible = false,
