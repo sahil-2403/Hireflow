@@ -226,7 +226,7 @@ const FitResultToggle = ({ fit, isOpen, onToggle }) => {
   );
 };
 
-const Candidate
+const CandidateJobResumeFitCard = ({
   jobId,
   availabilityStatus,
   availability,
