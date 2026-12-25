@@ -229,7 +229,7 @@ const getInitials = (name) => {
     .toUpperCase();
 };
 
-const Company
+const CompanyCandidateComparisonCard = ({
   jobId,
   availability,
   selectedApplications,
