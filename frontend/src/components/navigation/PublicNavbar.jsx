@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import hireflowLogo from "../../assets/brand/hireflow-logo.png";
 
@@ -229,16 +229,12 @@ const PublicNavbar = ({ variant = "public" }) => {
 
   const brandPath = isAuthenticated ? dashboardPath : "/";
 
-  const navLinks = useMemo(() => {
-    if (isDashboardNavbar) {
-      return getDashboardNavLinksByRole(user?.role);
-    }
-
-    return getPublicNavLinks({
-      isAuthenticated,
-      role: user?.role,
-    });
-  }, [isDashboardNavbar, isAuthenticated, user?.role]);
+  const navLinks = isDashboardNavbar
+    ? getDashboardNavLinksByRole(user?.role)
+    : getPublicNavLinks({
+        isAuthenticated,
+        role: user?.role,
+      });
 
   /*
    * Company dashboards have more links,
@@ -438,28 +434,7 @@ const PublicNavbar = ({ variant = "public" }) => {
           href="#main-content"
           className={[
             "sr-only",
-            "focus:not-sr-only",
-            "focus:fixed",
-            "focus:left-4",
-            "focus:top-3",
-            "focus:z-70",
-            "focus:rounded-lg",
-            "focus:bg-slate-950",
-            "focus:px-3",
-            "focus:py-2",
-            "focus:text-sm",
-            "focus:font-medium",
-            "focus:text-white",
-          ].join(" ")}
-        >
-          Skip to main content
-        </a> */}
-
-        <div
-          className={[
-            "mx-auto flex h-14",
-            "w-full max-w-350",
-            "items-center",
+            "f         "items-center",
             "justify-between",
             "gap-3 px-4",
             "sm:px-6",
