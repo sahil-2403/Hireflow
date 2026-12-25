@@ -55,4 +55,4 @@ File objects, Blob values and other non-serializable browser objects must not be
 - New automated test infrastructure
 - New GitHub Actions or CI/CD workflows
 
-The migration is being developed on `feature/redux-toolkit-migration`. Do not commit directly to `main` or merge this branch into `main` without explicit approval.
+This document describes the current frontend state-management implementation. The Redux Toolkit setup uses the existing Axios API modules and does not introduce a second HTTP/data-fetching layer.
