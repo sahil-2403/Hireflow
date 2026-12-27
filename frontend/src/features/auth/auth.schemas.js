@@ -19,17 +19,6 @@ const registerSchema = z
       })
       .default(ROLES.CANDIDATE),
 
-    username: z
-      .string()
-      .trim()
-      .min(3, "Username must contain at least 3 characters")
-      .max(30, "Username cannot exceed 30 characters")
-      .regex(
-        /^[a-zA-Z0-9_]+$/,
-        "Username can contain only letters, numbers, and underscores",
-      )
-      .transform((value) => value.toLowerCase()),
-
     email: z.email("Enter a valid email address").trim().toLowerCase(),
 
     password: z
