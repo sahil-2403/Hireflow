@@ -34,6 +34,7 @@ const buildAuthUserResponse = (user) => {
   return {
     id: user._id,
     username: user.username,
+    displayName: user.displayName || null,
     email: user.email,
     role: user.role,
     profilePhotoUrl: user.profilePhotoUrl,
@@ -474,6 +475,7 @@ const registerWithGoogle = async ({
 
   const user = await User.create({
     username: buildGoogleUsername(googleIdentity.email, googleIdentity.googleId),
+    displayName: googleIdentity.name || "Guest",
     email: googleIdentity.email,
     authProvider: AUTH_PROVIDERS.GOOGLE,
     googleId: googleIdentity.googleId,
