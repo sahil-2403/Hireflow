@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  AtSign,
+  UserRound,
   Building2,
   LoaderCircle,
   Mail,
@@ -110,6 +110,14 @@ const AccountInformationItem = ({ icon: Icon, label, value, company }) => {
 
 const AccountInfoCard = ({ user, profile }) => {
   const companyName = profile?.company?.name || "Company profile required";
+  const companyAdminName =
+    user?.displayName ||
+    [profile?.member?.firstName, profile?.member?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
+    "Unavailable";
 
   const items = [
     {
@@ -119,10 +127,10 @@ const AccountInfoCard = ({ user, profile }) => {
       company: profile?.company || null,
     },
     {
-      key: "username",
-      label: "Username",
-      value: user?.username || "Unavailable",
-      icon: AtSign,
+      key: "company-admin",
+      label: "Company admin",
+      value: companyAdminName,
+      icon: UserRound,
     },
     {
       key: "email",
