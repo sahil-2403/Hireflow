@@ -9,7 +9,13 @@ const sizeClassNames = {
 };
 
 const getDisplayName = (user, name) => {
-  return name || user?.firstName || user?.username || user?.email || "User";
+  return (
+    name ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
+    "User"
+  );
 };
 
 const getInitials = (displayName) => {
