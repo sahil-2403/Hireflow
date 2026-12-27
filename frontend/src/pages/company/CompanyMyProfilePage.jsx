@@ -110,14 +110,16 @@ const AccountInformationItem = ({ icon: Icon, label, value, company }) => {
 
 const AccountInfoCard = ({ user, profile }) => {
   const companyName = profile?.company?.name || "Company profile required";
-  const companyAdminName =
+  const memberName = [profile?.member?.firstName, profile?.member?.lastName]
+    .filter(Boolean)
+    .join(" ");
+  const accountName =
+    memberName ||
     user?.displayName ||
-    [profile?.member?.firstName, profile?.member?.lastName]
-      .filter(Boolean)
-      .join(" ") ||
     [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     user?.firstName ||
     "Unavailable";
+  const isRecruiter = profile?.member?.memberRole === "recruiter";
 
   const items = [
     {
@@ -127,9 +129,9 @@ const AccountInfoCard = ({ user, profile }) => {
       company: profile?.company || null,
     },
     {
-      key: "company-admin",
-      label: "Company admin",
-      value: companyAdminName,
+      key: "account-name",
+      label: isRecruiter ? "Recruiter name" : "Company admin",
+      value: accountName,
       icon: UserRound,
     },
     {
