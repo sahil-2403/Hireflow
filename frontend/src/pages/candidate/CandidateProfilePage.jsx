@@ -52,11 +52,11 @@ const convertCommaSeparatedTextToArray = (value) => {
     .filter(Boolean);
 };
 
-const getDefaultValues = (profile = null) => {
+const getDefaultValues = (profile = null, user = null) => {
   return {
-    firstName: profile?.firstName ?? "",
+    firstName: profile?.firstName || user?.firstName || "",
 
-    lastName: profile?.lastName ?? "",
+    lastName: profile?.lastName || user?.lastName || "",
 
     phone: profile?.phone ?? "",
 
@@ -227,7 +227,7 @@ const CandidateProfilePage = () => {
   } = useForm({
     resolver: zodResolver(candidateProfileSchema),
 
-    defaultValues: getDefaultValues(),
+    defaultValues: getDefaultValues(null, user),
   });
 
   const watchedValues =
@@ -264,9 +264,9 @@ const CandidateProfilePage = () => {
 
   useEffect(() => {
     if (profileState.status === "success") {
-      reset(getDefaultValues(profileState.data));
+      reset(getDefaultValues(profileState.data, user));
     } else if (profileState.status === "missing") {
-      reset(getDefaultValues());
+      reset(getDefaultValues(null, user));
     }
   }, [profileState.status, profileState.data, reset]);
 
