@@ -355,6 +355,7 @@ const CreateRecruiterCard = ({
               placeholder="recruiter@example.com"
               autoComplete="email"
               error={errors.email?.message}
+              className="sm:col-span-1"
               {...register("email")}
             />
 
@@ -365,7 +366,7 @@ const CreateRecruiterCard = ({
               autoComplete="new-password"
               registration={register("password")}
               error={errors.password?.message}
-              className="sm:col-span-2"
+              className="sm:col-span-1"
             />
 
             <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2.5 text-xs leading-5 text-slate-600 sm:col-span-2">

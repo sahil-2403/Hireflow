@@ -19,9 +19,7 @@ import {
   fetchMyCompanyMemberProfile,
   saveMyCompanyMemberProfile,
 } from "../../features/companies/companiesThunks";
-import {
-  selectMyCompanyMemberProfile,
-} from "../../features/companies/companiesSlice";
+import { selectMyCompanyMemberProfile } from "../../features/companies/companiesSlice";
 
 import ProfileIdentityCard from "../../components/account/ProfileIdentityCard";
 
@@ -192,7 +190,8 @@ const CompanyMyProfilePage = () => {
       ? "ready"
       : profileRecord.status;
   const apiError =
-    profileRecord.status === "error" || profileRecord.status === "company-missing"
+    profileRecord.status === "error" ||
+    profileRecord.status === "company-missing"
       ? profileRecord.error?.message || ""
       : "";
   const [formError, setFormError] = useState("");
@@ -237,7 +236,9 @@ const CompanyMyProfilePage = () => {
     const payload = convertFormDataToPayload(formData);
 
     try {
-      const result = await dispatch(saveMyCompanyMemberProfile(payload)).unwrap();
+      const result = await dispatch(
+        saveMyCompanyMemberProfile(payload),
+      ).unwrap();
 
       reset(getDefaultValues(result.data));
 
@@ -324,7 +325,7 @@ const CompanyMyProfilePage = () => {
                       id="firstName"
                       type="text"
                       label="First name"
-                      placeholder="Sahil"
+                      placeholder="First Name"
                       error={errors.firstName?.message}
                       {...register("firstName")}
                     />
@@ -333,7 +334,7 @@ const CompanyMyProfilePage = () => {
                       id="lastName"
                       type="text"
                       label="Last name"
-                      placeholder="Pawar"
+                      placeholder="Last Name"
                       error={errors.lastName?.message}
                       {...register("lastName")}
                     />
@@ -342,7 +343,7 @@ const CompanyMyProfilePage = () => {
                       id="jobTitle"
                       type="text"
                       label="Job title"
-                      placeholder="Founder, HR Manager, Technical Recruiter"
+                      placeholder="Enter job title"
                       error={errors.jobTitle?.message}
                       {...register("jobTitle")}
                     />
@@ -351,7 +352,7 @@ const CompanyMyProfilePage = () => {
                       id="phone"
                       type="text"
                       label="Phone"
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter contact number"
                       hint="Optional. Maximum 20 characters."
                       error={errors.phone?.message}
                       {...register("phone")}
