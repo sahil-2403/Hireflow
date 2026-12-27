@@ -151,6 +151,8 @@ const createRecruiter = async (ownerId, recruiterData) => {
       username,
       email: recruiterData.email,
       password: recruiterData.password,
+      firstName: recruiterData.firstName,
+      lastName: recruiterData.lastName,
       role: ROLES.RECRUITER,
       isEmailVerified: true,
     });
