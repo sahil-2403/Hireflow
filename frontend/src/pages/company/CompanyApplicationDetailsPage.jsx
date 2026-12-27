@@ -51,12 +51,20 @@ import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
 import openPdfBlob from "../../utils/openPdfBlob";
 
-const getCandidateName = (candidate) => {
+const getCandidateName = (candidate, candidateUser) => {
   const name = [candidate?.firstName, candidate?.lastName]
     .filter(Boolean)
     .join(" ");
 
-  return name || "Candidate unavailable";
+  return (
+    name ||
+    candidateUser?.displayName ||
+    [candidateUser?.firstName, candidateUser?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    candidateUser?.firstName ||
+    "Candidate"
+  );
 };
 
 const getChangedByLabel = (changedBy) => {
@@ -68,7 +76,12 @@ const getChangedByLabel = (changedBy) => {
     return "User";
   }
 
-  return changedBy.username || changedBy.email || "User";
+  return (
+    changedBy.displayName ||
+    [changedBy.firstName, changedBy.lastName].filter(Boolean).join(" ") ||
+    changedBy.firstName ||
+    "User"
+  );
 };
 
 const DetailItem = ({ label, value }) => {
@@ -691,8 +704,15 @@ const ApplicationSubmissionCard = ({ application }) => {
           <DetailItem
             label="Reviewed by"
             value={
-              application?.reviewedBy?.username ||
-              application?.reviewedBy?.email
+              application?.reviewedBy?.displayName ||
+              [
+                application?.reviewedBy?.firstName,
+                application?.reviewedBy?.lastName,
+              ]
+                .filter(Boolean)
+                .join(" ") ||
+              application?.reviewedBy?.firstName ||
+              "Not reviewed"
             }
           />
         </div>
@@ -768,7 +788,9 @@ const CompanyApplicationDetailsPage = () => {
 
   const allowedNextStatuses = details?.allowedNextStatuses ?? [];
 
-  const candidateName = details ? getCandidateName(candidate) : "Candidate";
+  const candidateName = details
+    ? getCandidateName(candidate, candidateUser)
+    : "Candidate";
 
   const handleStatusUpdate = async () => {
     if (!selectedNextStatus || updatingStatus) {
