@@ -91,7 +91,6 @@ const RegisterPage = () => {
 
     defaultValues: {
       role: ROLES.CANDIDATE,
-      username: "",
       email: "",
       password: "",
       confirmPassword: "",
@@ -155,7 +154,6 @@ const RegisterPage = () => {
 
       const supportedFields = [
         "role",
-        "username",
         "email",
         "password",
         "confirmPassword",
@@ -176,7 +174,6 @@ const RegisterPage = () => {
 
   const onSubmit = async (formData) => {
     const registrationData = {
-      username: formData.username,
       email: formData.email,
       password: formData.password,
       role: formData.role,
@@ -313,27 +310,15 @@ const RegisterPage = () => {
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput
-            id="username"
-            type="text"
-            label="Username"
-            autoComplete="username"
-            placeholder="Choose a username"
-            error={errors.username?.message}
-            {...register("username")}
-          />
-
-          <TextInput
-            id="email"
-            type="email"
-            label="Email address"
-            autoComplete="email"
-            placeholder="you@example.com"
-            error={errors.email?.message}
-            {...register("email")}
-          />
-        </div>
+        <TextInput
+          id="email"
+          type="email"
+          label="Email address"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <PasswordField
