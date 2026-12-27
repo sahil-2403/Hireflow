@@ -21,6 +21,14 @@ const verifyGoogleCredential = async (credential) => {
       googleId: payload.sub,
       email: payload.email.trim().toLowerCase(),
       name: payload.name?.trim() || "",
+      firstName:
+        payload.given_name?.trim() ||
+        payload.name?.trim().split(/\\s+/)[0] ||
+        "",
+      lastName:
+        payload.family_name?.trim() ||
+        payload.name?.trim().split(/\\s+/).slice(1).join(" ") ||
+        "",
       profilePhotoUrl: payload.picture?.trim() || null,
     };
   } catch {
