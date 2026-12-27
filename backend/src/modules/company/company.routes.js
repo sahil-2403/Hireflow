@@ -255,19 +255,12 @@ const router = express.Router();
  *     CreateRecruiterInput:
  *       type: object
  *       required:
- *         - username
  *         - email
  *         - password
  *         - firstName
  *         - lastName
  *         - jobTitle
  *       properties:
- *         username:
- *           type: string
- *           minLength: 3
- *           maxLength: 30
- *           pattern: "^[a-zA-Z0-9_]+$"
- *           example: recruiter_one
  *         email:
  *           type: string
  *           format: email
