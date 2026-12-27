@@ -43,7 +43,13 @@ const FOCUSABLE_SELECTOR = [
 ].join(",");
 
 const getDisplayName = (user) => {
-  return user?.firstName || user?.username || user?.email || "User";
+  return (
+    user?.displayName ||
+    user?.firstName ||
+    user?.username ||
+    user?.email ||
+    "Guest"
+  );
 };
 
 const getDashboardNavLinksByRole = (role) => {
