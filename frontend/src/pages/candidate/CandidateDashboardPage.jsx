@@ -18,7 +18,12 @@ import useAuth from "../../hooks/useAuth";
 
 
 const getDisplayName = (user) => {
-  return user?.firstName || user?.username || user?.email || "there";
+  return (
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
+    "there"
+  );
 };
 
 const CandidateDashboardPage = () => {
