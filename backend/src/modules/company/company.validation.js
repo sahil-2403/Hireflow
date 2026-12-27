@@ -38,17 +38,6 @@ export const updateCompanySchema = createCompanySchema
   });
 
 export const createRecruiterSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3)
-    .max(30)
-    .regex(
-      /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers and underscores",
-    )
-    .transform((value) => value.toLowerCase()),
-
   email: z
     .string()
     .trim()
