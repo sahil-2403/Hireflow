@@ -307,6 +307,11 @@ const loginWithGoogle = async ({ credential }) => {
     throw new ApiError(403, "This account has been deactivated");
   }
 
+  if (!user.displayName && googleIdentity.name) {
+    user.displayName = googleIdentity.name;
+    await user.save();
+  }
+
   return buildAuthenticatedResult(user, "Google login successful");
 };
 
