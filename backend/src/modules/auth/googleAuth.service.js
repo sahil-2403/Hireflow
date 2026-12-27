@@ -23,11 +23,11 @@ const verifyGoogleCredential = async (credential) => {
       name: payload.name?.trim() || "",
       firstName:
         payload.given_name?.trim() ||
-        payload.name?.trim().split(/\\s+/)[0] ||
+        payload.name?.trim().split(/\s+/)[0] ||
         "",
       lastName:
         payload.family_name?.trim() ||
-        payload.name?.trim().split(/\\s+/).slice(1).join(" ") ||
+        payload.name?.trim().split(/\s+/).slice(1).join(" ") ||
         "",
       profilePhotoUrl: payload.picture?.trim() || null,
     };
