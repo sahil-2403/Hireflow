@@ -249,8 +249,8 @@ const CandidateProfilePage = () => {
     [watchedValues.firstName, watchedValues.lastName]
       .filter(Boolean)
       .join(" ") ||
-    user?.username ||
-    user?.email ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     "Your profile";
 
   const profileDescription =
