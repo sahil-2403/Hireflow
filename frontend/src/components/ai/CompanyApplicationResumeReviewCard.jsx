@@ -12,7 +12,8 @@ import {
   TriangleAlert,
 } from "lucide-react";
 
-import { generateApplicationResumeReview } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateApplicationReview } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -180,6 +181,8 @@ const CompanyApplicationResumeReviewCard = ({
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedReview, setGeneratedReview] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
@@ -228,7 +231,7 @@ const CompanyApplicationResumeReviewCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateApplicationResumeReview(applicationId);
+      const result = await dispatch(generateApplicationReview(applicationId)).unwrap();
 
       setGeneratedReview(result.data.review);
       setGeneratedUsage(result.data.usage);
@@ -238,7 +241,7 @@ const CompanyApplicationResumeReviewCard = ({
 
       onResultVisibilityChange?.(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 

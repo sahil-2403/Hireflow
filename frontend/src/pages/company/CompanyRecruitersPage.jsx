@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Info, LoaderCircle, UsersRound } from "lucide-react";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  createRecruiter,
-  listRecruiters,
-  updateRecruiterStatus,
-} from "../../api/company.api";
+  changeCompanyRecruiterStatus,
+  createCompanyRecruiter,
+  fetchCompanyRecruiters,
+} from "../../features/companies/companiesThunks";
+import { selectCompanyRecruiters } from "../../features/companies/companiesSlice";
 
 import PasswordField from "../../components/common/PasswordField";
 import ProfileAvatar from "../../components/common/ProfileAvatar";
@@ -41,7 +43,6 @@ import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingErr
 import notify from "../../utils/notify";
 
 const defaultValues = {
-  username: "",
   email: "",
   password: "",
   firstName: "",
@@ -71,7 +72,15 @@ const getRecruiterName = (recruiter) => {
     .filter(Boolean)
     .join(" ");
 
-  return name || getRecruiterUsername(recruiter);
+  return (
+    name ||
+    recruiter.userId?.displayName ||
+    [recruiter.userId?.firstName, recruiter.userId?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    recruiter.userId?.firstName ||
+    "Recruiter"
+  );
 };
 
 const RecruiterStatusPill = ({ recruiter }) => {
@@ -340,23 +349,13 @@ const CreateRecruiterCard = ({
             />
 
             <TextInput
-              id="username"
-              type="text"
-              label="Username"
-              placeholder="recruiter_one"
-              autoComplete="username"
-              hint="Only letters, numbers, and underscores are allowed."
-              error={errors.username?.message}
-              {...register("username")}
-            />
-
-            <TextInput
               id="email"
               type="email"
               label="Email"
               placeholder="recruiter@example.com"
               autoComplete="email"
               error={errors.email?.message}
+              className="sm:col-span-1"
               {...register("email")}
             />
 
@@ -367,7 +366,7 @@ const CreateRecruiterCard = ({
               autoComplete="new-password"
               registration={register("password")}
               error={errors.password?.message}
-              className="sm:col-span-2"
+              className="sm:col-span-1"
             />
 
             <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-3 py-2.5 text-xs leading-5 text-slate-600 sm:col-span-2">
@@ -402,21 +401,25 @@ const CreateRecruiterCard = ({
 };
 
 const CompanyRecruitersPage = () => {
-  const [requestStatus, setRequestStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const recruitersRecord = useAppSelector(selectCompanyRecruiters);
 
-  const [recruiters, setRecruiters] = useState([]);
+  const requestStatus =
+    recruitersRecord.status === "error" &&
+    isCompanyProfileMissingError(recruitersRecord.error)
+      ? "company-missing"
+      : recruitersRecord.status === "loading" && recruitersRecord.data !== null
+        ? "success"
+        : recruitersRecord.status;
 
-  const [loadError, setLoadError] = useState("");
+  const recruiters = recruitersRecord.data || [];
+  const loadError = recruitersRecord.error?.message || "";
+  const isRefreshing =
+    recruitersRecord.status === "loading" && recruitersRecord.data !== null;
 
   const [formError, setFormError] = useState("");
-
   const [refreshKey, setRefreshKey] = useState(0);
-
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
   const [updatingRecruiterId, setUpdatingRecruiterId] = useState(null);
-
-  const hasLoadedDataRef = useRef(false);
 
   const {
     register,
@@ -431,82 +434,10 @@ const CompanyRecruitersPage = () => {
   });
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchRecruiters = async () => {
-      const isRefresh = hasLoadedDataRef.current;
-
-      if (isRefresh) {
-        setIsRefreshing(true);
-      } else {
-        setRequestStatus("loading");
-      }
-
-      setLoadError("");
-
-      try {
-        const result = await listRecruiters();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setRecruiters(result.data ?? []);
-
-        hasLoadedDataRef.current = true;
-
-        setRequestStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (isCompanyProfileMissingError(normalizedError)) {
-          setRecruiters([]);
-
-          hasLoadedDataRef.current = false;
-
-          setLoadError(normalizedError.message);
-
-          setRequestStatus("company-missing");
-
-          return;
-        }
-
-        if (isRefresh) {
-          setRequestStatus("success");
-
-          notify.error("Could not refresh recruiters", {
-            description: normalizedError.message,
-          });
-
-          return;
-        }
-
-        setLoadError(normalizedError.message);
-
-        setRequestStatus("error");
-      } finally {
-        if (!shouldIgnore) {
-          setIsRefreshing(false);
-        }
-      }
-    };
-
-    fetchRecruiters();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [refreshKey]);
+    dispatch(fetchCompanyRecruiters());
+  }, [dispatch, refreshKey]);
 
   const handleRetryLoad = () => {
-    setLoadError("");
-
-    setRequestStatus("loading");
-
     setRefreshKey((currentValue) => currentValue + 1);
   };
 
@@ -514,7 +445,7 @@ const CompanyRecruitersPage = () => {
     setFormError("");
 
     try {
-      const result = await createRecruiter(formData);
+      const result = await dispatch(createCompanyRecruiter(formData)).unwrap();
 
       reset(defaultValues);
 
@@ -536,23 +467,12 @@ const CompanyRecruitersPage = () => {
     try {
       setUpdatingRecruiterId(recruiterId);
 
-      const result = await updateRecruiterStatus(recruiterId, nextStatus);
-
-      setRecruiters((currentRecruiters) =>
-        currentRecruiters.map((currentRecruiter) => {
-          if (getRecruiterId(currentRecruiter) !== recruiterId) {
-            return currentRecruiter;
-          }
-
-          return {
-            ...currentRecruiter,
-            isActive: nextStatus,
-          };
-        }),
-      );
+      const result = await dispatch(
+        changeCompanyRecruiterStatus({ recruiterId, isActive: nextStatus }),
+      ).unwrap();
 
       notify.success(
-        result.message ||
+        result.result?.message ||
           `Recruiter ${nextStatus ? "activated" : "deactivated"} successfully.`,
       );
 

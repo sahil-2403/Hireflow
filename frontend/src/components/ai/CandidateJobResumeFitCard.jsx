@@ -4,7 +4,8 @@ import { ChevronDown, LoaderCircle } from "lucide-react";
 
 import { Link } from "react-router-dom";
 
-import { generateCandidateJobResumeFit } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobResumeFit } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -231,6 +232,8 @@ const CandidateJobResumeFitCard = ({
   availability,
   availabilityError = "",
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedFit, setGeneratedFit] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
@@ -266,7 +269,7 @@ const CandidateJobResumeFitCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateCandidateJobResumeFit(jobId);
+      const result = await dispatch(generateJobResumeFit(jobId)).unwrap();
 
       setGeneratedFit(result.data.fit);
       setGeneratedUsage(result.data.usage);
@@ -279,7 +282,7 @@ const CandidateJobResumeFitCard = ({
        */
       setIsResultOpen(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 

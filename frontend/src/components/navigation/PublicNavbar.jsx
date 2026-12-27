@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import hireflowLogo from "../../assets/brand/hireflow-logo.png";
 
@@ -43,7 +43,12 @@ const FOCUSABLE_SELECTOR = [
 ].join(",");
 
 const getDisplayName = (user) => {
-  return user?.firstName || user?.username || user?.email || "User";
+  return (
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
+    "Guest"
+  );
 };
 
 const getDashboardNavLinksByRole = (role) => {
@@ -229,16 +234,12 @@ const PublicNavbar = ({ variant = "public" }) => {
 
   const brandPath = isAuthenticated ? dashboardPath : "/";
 
-  const navLinks = useMemo(() => {
-    if (isDashboardNavbar) {
-      return getDashboardNavLinksByRole(user?.role);
-    }
-
-    return getPublicNavLinks({
-      isAuthenticated,
-      role: user?.role,
-    });
-  }, [isDashboardNavbar, isAuthenticated, user?.role]);
+  const navLinks = isDashboardNavbar
+    ? getDashboardNavLinksByRole(user?.role)
+    : getPublicNavLinks({
+        isAuthenticated,
+        role: user?.role,
+      });
 
   /*
    * Company dashboards have more links,
@@ -434,27 +435,6 @@ const PublicNavbar = ({ variant = "public" }) => {
           "backdrop-blur",
         ].join(" ")}
       >
-        {/* <a
-          href="#main-content"
-          className={[
-            "sr-only",
-            "focus:not-sr-only",
-            "focus:fixed",
-            "focus:left-4",
-            "focus:top-3",
-            "focus:z-70",
-            "focus:rounded-lg",
-            "focus:bg-slate-950",
-            "focus:px-3",
-            "focus:py-2",
-            "focus:text-sm",
-            "focus:font-medium",
-            "focus:text-white",
-          ].join(" ")}
-        >
-          Skip to main content
-        </a> */}
-
         <div
           className={[
             "mx-auto flex h-14",

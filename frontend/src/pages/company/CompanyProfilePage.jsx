@@ -9,12 +9,20 @@ import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import {
-  createCompanyProfile,
-  deleteCompanyLogo,
-  getMyCompany,
-  updateCompanyProfile,
+  createCompanyProfile as createCompanyProfileRequest,
   uploadCompanyLogo,
 } from "../../api/company.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import {
+  createMyCompanyProfile,
+  fetchMyCompany,
+  removeMyCompanyLogo,
+  saveMyCompanyProfile,
+} from "../../features/companies/companiesThunks";
+import {
+  selectMyCompanyProfile,
+  setMyCompanyProfile,
+} from "../../features/companies/companiesSlice";
 
 import CompanyLogo from "../../components/common/CompanyLogo";
 
@@ -281,10 +289,15 @@ const CompanyIdentityAndLogoCard = ({
 const CompanyProfilePage = () => {
   const logoInputRef = useRef(null);
 
-  const [pageStatus, setPageStatus] = useState("loading");
-  const [mode, setMode] = useState("edit");
-  const [company, setCompany] = useState(null);
-  const [loadError, setLoadError] = useState("");
+  const dispatch = useAppDispatch();
+  const companyRecord = useAppSelector(selectMyCompanyProfile);
+  const company = companyRecord.data;
+  const mode = companyRecord.status === "missing" ? "create" : "edit";
+  const pageStatus =
+    companyRecord.status === "success" || companyRecord.status === "missing"
+      ? "ready"
+      : companyRecord.status;
+  const loadError = companyRecord.error?.message || "";
   const [formError, setFormError] = useState("");
   const [logoError, setLogoError] = useState("");
   const [selectedLogo, setSelectedLogo] = useState(null);
@@ -319,52 +332,18 @@ const CompanyProfilePage = () => {
   };
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchMyCompany());
+  }, [dispatch, loadAttempt]);
 
-    const loadCompany = async () => {
-      try {
-        const result = await getMyCompany();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setCompany(result.data);
-        setMode("edit");
-        setLoadError("");
-        reset(getDefaultValues(result.data));
-        setPageStatus("ready");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (normalizedError.statusCode === 404) {
-          setCompany(null);
-          setMode("create");
-          setLoadError("");
-          reset(getDefaultValues());
-          setPageStatus("ready");
-          return;
-        }
-
-        setLoadError(normalizedError.message);
-        setPageStatus("error");
-      }
-    };
-
-    loadCompany();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [loadAttempt, reset]);
+  useEffect(() => {
+    if (companyRecord.status === "success") {
+      reset(getDefaultValues(companyRecord.data));
+    } else if (companyRecord.status === "missing") {
+      reset(getDefaultValues());
+    }
+  }, [companyRecord.status, companyRecord.data, reset]);
 
   const handleRetryLoad = () => {
-    setLoadError("");
-    setPageStatus("loading");
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
   };
 
@@ -376,11 +355,15 @@ const CompanyProfilePage = () => {
     try {
       const result =
         mode === "edit"
-          ? await updateCompanyProfile(payload)
-          : await createCompanyProfile(payload, selectedLogo);
+          ? await dispatch(saveMyCompanyProfile(payload)).unwrap()
+          : selectedLogo
+            ? await createCompanyProfileRequest(payload, selectedLogo)
+            : await dispatch(createMyCompanyProfile(payload)).unwrap();
 
-      setCompany(result.data);
-      setMode("edit");
+      if (mode === "create" && selectedLogo) {
+        dispatch(setMyCompanyProfile(result.data));
+      }
+
       reset(getDefaultValues(result.data));
       clearSelectedLogo();
 
@@ -391,7 +374,7 @@ const CompanyProfilePage = () => {
             : "Company profile created successfully."),
       );
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setFormError(normalizedError.message);
     }
@@ -432,12 +415,12 @@ const CompanyProfilePage = () => {
 
       const result = await uploadCompanyLogo(selectedLogo);
 
-      setCompany(result.data);
+      dispatch(setMyCompanyProfile(result.data));
       clearSelectedLogo();
 
       notify.success(result.message || "Company logo updated successfully.");
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setLogoError(normalizedError.message);
     } finally {
@@ -458,9 +441,8 @@ const CompanyProfilePage = () => {
       setIsDeletingLogo(true);
       setLogoError("");
 
-      const result = await deleteCompanyLogo();
+      const result = await dispatch(removeMyCompanyLogo()).unwrap();
 
-      setCompany(result.data);
       clearSelectedLogo();
 
       notify.success(result.message || "Company logo removed successfully.");

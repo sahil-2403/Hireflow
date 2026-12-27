@@ -4,17 +4,6 @@ import { ROLES } from "../../config/constants.js";
 
 const PUBLIC_REGISTRATION_ROLES = [ROLES.CANDIDATE, ROLES.OWNER];
 
-const usernameSchema = z
-  .string()
-  .trim()
-  .min(3, "Username must be at least 3 characters")
-  .max(30, "Username cannot exceed 30 characters")
-  .regex(
-    /^[a-zA-Z0-9_]+$/,
-    "Username can only contain letters, numbers and underscores",
-  )
-  .transform((value) => value.toLowerCase());
-
 const emailSchema = z
   .string()
   .trim()
@@ -41,7 +30,6 @@ const googleCredentialSchema = z
   .min(1, "Google credential is required");
 
 export const registerSchema = z.object({
-  username: usernameSchema,
   email: emailSchema,
   password: passwordSchema,
   role: publicRegistrationRoleSchema,

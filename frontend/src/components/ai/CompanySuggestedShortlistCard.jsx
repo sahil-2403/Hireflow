@@ -14,7 +14,8 @@ import {
   UsersRound,
 } from "lucide-react";
 
-import { generateSuggestedShortlist } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobShortlist } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -201,6 +202,8 @@ const CompanySuggestedShortlistCard = ({
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedShortlist, setGeneratedShortlist] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
@@ -260,7 +263,7 @@ const CompanySuggestedShortlistCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateSuggestedShortlist(jobId, requestedLimit);
+      const result = await dispatch(generateJobShortlist({ jobId, limit: requestedLimit })).unwrap();
 
       setGeneratedShortlist(result.data.shortlist);
 
@@ -272,7 +275,7 @@ const CompanySuggestedShortlistCard = ({
 
       onResultVisibilityChange?.(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 

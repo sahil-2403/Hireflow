@@ -10,9 +10,9 @@ import {
 
 import { Link, useSearchParams } from "react-router-dom";
 
-import { listPublicJobs } from "../../api/job.api";
-
-import { listRecommendedJobs } from "../../api/recommendation.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchPublicJobs, fetchRecommendedJobs } from "../../features/jobs/jobsThunks";
+import { selectJobList } from "../../features/jobs/jobsSlice";
 
 import JobsSearchPanel from "../../components/jobs/JobsSearchPanel";
 import PublicJobCard from "../../components/jobs/PublicJobCard";
@@ -32,7 +32,6 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import useAuth from "../../hooks/useAuth";
 
-import getApiError from "../../utils/getApiError";
 
 import {
   createSortValue,
@@ -428,81 +427,45 @@ const JobsPage = () => {
     ? SORT_OPTIONS
     : SORT_OPTIONS.filter((option) => !option.recommendedOnly);
 
-  const [status, setStatus] = useState("loading");
-
-  const [jobsData, setJobsData] = useState(null);
-
-  const [errorMessage, setErrorMessage] = useState("");
-
+  const dispatch = useAppDispatch();
+  const jobsList = useAppSelector(selectJobList);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  const [successfulRecommendedMode, setSuccessfulRecommendedMode] =
-    useState(null);
+  const {
+    status,
+    data: jobsData,
+    error: errorMessage,
+    recommendedMode: successfulRecommendedMode,
+  } = jobsList;
 
   useEffect(() => {
-    let shouldIgnore = false;
+    const params = {
+      page,
+      limit: 10,
+      sortBy: filters.sortBy,
+      order: filters.order,
+    };
 
-    const fetchJobs = async () => {
-      try {
-        setStatus("loading");
-        setErrorMessage("");
-
-        const params = {
-          page,
-          limit: 10,
-          sortBy: filters.sortBy,
-          order: filters.order,
-        };
-
-        Object.entries(filters).forEach(([key, value]) => {
-          if (
-            !value ||
-            key === "sortBy" ||
-            key === "order" ||
-            key === "recommended"
-          ) {
-            return;
-          }
-
-          params[key] = value;
-        });
-
-        const result = isRecommendedMode
-          ? await listRecommendedJobs(params)
-          : await listPublicJobs(params);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setJobsData(result.data);
-
-        setSuccessfulRecommendedMode(isRecommendedMode);
-
-        setStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        /*
-         * Preserve already-visible jobs
-         * when a filter refresh fails.
-         */
-        setStatus("error");
+    Object.entries(filters).forEach(([key, value]) => {
+      if (
+        !value ||
+        key === "sortBy" ||
+        key === "order" ||
+        key === "recommended"
+      ) {
+        return;
       }
-    };
 
-    fetchJobs();
+      params[key] = value;
+    });
 
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [filters, page, isRecommendedMode, loadAttempt]);
+    if (isRecommendedMode) {
+      dispatch(fetchRecommendedJobs(params));
+      return;
+    }
+
+    dispatch(fetchPublicJobs(params));
+  }, [dispatch, filters, page, isRecommendedMode, loadAttempt]);
 
   const updateUrlFilters = (nextFilters, nextPage = 1) => {
     setSearchParams(createSearchParamsFromFilters(nextFilters, nextPage));

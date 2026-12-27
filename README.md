@@ -183,6 +183,8 @@ Security features include:
 | Tailwind CSS    | Responsive styling                       |
 | Axios           | API communication                        |
 | React Hook Form | Form state management                    |
+| Redux Toolkit   | Shared application state and async operations |
+| React Redux     | Accessing Redux state and dispatching actions |
 | Zod             | Client-side validation                   |
 | Lucide React    | Interface icons                          |
 | Sonner          | Toast notifications                      |
@@ -242,6 +244,24 @@ In production, the frontend sends requests to `/api`. Vercel rewrites
 those requests to the Render backend. This keeps browser requests
 same-origin and supports first-party authentication cookies.
 
+## Frontend State Management
+
+The frontend uses Redux Toolkit for shared application state. The Redux store is organized into seven feature slices:
+
+- **Auth:** Current user and authentication status
+- **Jobs:** Public and managed job listings, job details, and recommendation data
+- **Applications:** Candidate applications and company-side applicant workflows
+- **Candidates:** Candidate profile data
+- **Companies:** Company and recruiter profile data
+- **Analytics:** Company hiring analytics
+- **AI:** Loading, success, and error states for AI-assisted features
+
+Components dispatch async thunks for server operations. Those thunks call the existing Axios API modules, while reducers update the relevant feature state. Axios remains responsible for HTTP configuration, cookies, CSRF handling, interceptors, and session refresh.
+
+Temporary form values, modal visibility, selected files, and other screen-specific UI state stay local to React components. RTK Query is not used.
+
+For more detail, see [Frontend Redux Toolkit Architecture](./frontend/REDUX_ARCHITECTURE.md).
+
 ## API Modules
 
 The REST API is organized into the following modules:
@@ -295,9 +315,11 @@ Hireflow/
 │   ├── public/
 │   ├── src/
 │   │   ├── api/
+│   │   ├── app/             # Redux store and shared Redux hooks
 │   │   ├── assets/
 │   │   ├── components/
-│   │   ├── features/
+│   │   ├── config/
+│   │   ├── features/        # Feature slices, thunks, and constants
 │   │   ├── hooks/
 │   │   ├── layouts/
 │   │   ├── pages/
@@ -568,14 +590,13 @@ Production URLs:
 - Public users should use fictional data and non-sensitive test résumés
   because this is a portfolio deployment rather than a production hiring
   service.
-- Frontend automated tests, end-to-end browser tests, continuous
-  integration, production error tracking, and uptime monitoring are not
-  implemented yet.
+- Frontend automated tests and end-to-end browser tests are outside
+  the current project scope. The existing backend test suite is documented
+  in the backend package scripts.
+- Production error tracking and uptime monitoring are not implemented.
 
 ## Future Improvements
 
-- GitHub Actions continuous integration
-- End-to-end browser testing
 - Production error tracking
 - Automated uptime monitoring
 - Expanded recruiter permissions

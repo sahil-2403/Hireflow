@@ -14,7 +14,8 @@ import {
   X,
 } from "lucide-react";
 
-import { generateCandidateComparison } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateJobCandidateComparison } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -238,6 +239,8 @@ const CompanyCandidateComparisonCard = ({
   onRemoveSelected,
   onClearSelected,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedComparison, setGeneratedComparison] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
@@ -329,7 +332,7 @@ const CompanyCandidateComparisonCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateCandidateComparison(jobId, selectedIds);
+      const result = await dispatch(generateJobCandidateComparison({ jobId, applicationIds: selectedIds })).unwrap();
 
       setGeneratedComparison(result.data.comparison);
       setGeneratedUsage(result.data.usage);
@@ -340,7 +343,7 @@ const CompanyCandidateComparisonCard = ({
 
       onResultVisibilityChange?.(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 

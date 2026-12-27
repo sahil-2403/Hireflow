@@ -8,11 +8,12 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  createCandidateProfile,
-  getMyCandidateProfile,
-  updateCandidateProfile,
-} from "../../api/candidate.api";
+  fetchMyCandidateProfile,
+  saveCandidateProfile,
+} from "../../features/candidates/candidatesThunks";
+import { selectMyCandidateProfile } from "../../features/candidates/candidatesSlice";
 
 import ProfileIdentityCard from "../../components/account/ProfileIdentityCard";
 
@@ -51,11 +52,11 @@ const convertCommaSeparatedTextToArray = (value) => {
     .filter(Boolean);
 };
 
-const getDefaultValues = (profile = null) => {
+const getDefaultValues = (profile = null, user = null) => {
   return {
-    firstName: profile?.firstName ?? "",
+    firstName: profile?.firstName || user?.firstName || "",
 
-    lastName: profile?.lastName ?? "",
+    lastName: profile?.lastName || user?.lastName || "",
 
     phone: profile?.phone ?? "",
 
@@ -196,12 +197,24 @@ const CandidateProfilePage = () => {
 
   const { user, updateUser } = useAuth();
 
-  const [pageStatus, setPageStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const profileState = useAppSelector(selectMyCandidateProfile);
 
-  const [mode, setMode] = useState(null);
+  const mode =
+    profileState.status === "success"
+      ? "edit"
+      : profileState.status === "missing"
+        ? "create"
+        : null;
+
+  const pageStatus =
+    profileState.status === "success" || profileState.status === "missing"
+      ? "ready"
+      : profileState.status === "loading"
+        ? "loading"
+        : "error";
 
   const [apiError, setApiError] = useState("");
-
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   const {
@@ -214,7 +227,7 @@ const CandidateProfilePage = () => {
   } = useForm({
     resolver: zodResolver(candidateProfileSchema),
 
-    defaultValues: getDefaultValues(),
+    defaultValues: getDefaultValues(null, user),
   });
 
   const watchedValues =
@@ -236,8 +249,8 @@ const CandidateProfilePage = () => {
     [watchedValues.firstName, watchedValues.lastName]
       .filter(Boolean)
       .join(" ") ||
-    user?.username ||
-    user?.email ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     "Your profile";
 
   const profileDescription =
@@ -246,58 +259,19 @@ const CandidateProfilePage = () => {
       .join(" · ") || "Add your location and experience level";
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchMyCandidateProfile());
+  }, [dispatch, loadAttempt]);
 
-    const loadProfile = async () => {
-      setPageStatus("loading");
-      setApiError("");
-
-      try {
-        const result = await getMyCandidateProfile();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setMode("edit");
-
-        reset(getDefaultValues(result.data));
-
-        setPageStatus("ready");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (normalizedError.statusCode === 404) {
-          setMode("create");
-
-          reset(getDefaultValues());
-
-          setPageStatus("ready");
-
-          return;
-        }
-
-        setApiError(normalizedError.message);
-
-        setPageStatus("error");
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [reset, loadAttempt]);
+  useEffect(() => {
+    if (profileState.status === "success") {
+      reset(getDefaultValues(profileState.data, user));
+    } else if (profileState.status === "missing") {
+      reset(getDefaultValues(null, user));
+    }
+  }, [profileState.status, profileState.data, reset, user]);
 
   const handleRetryLoad = () => {
     setApiError("");
-    setPageStatus("loading");
-
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
   };
 
@@ -307,12 +281,9 @@ const CandidateProfilePage = () => {
     const payload = convertFormDataToPayload(formData);
 
     try {
-      const result =
-        mode === "edit"
-          ? await updateCandidateProfile(payload)
-          : await createCandidateProfile(payload);
-
-      setMode("edit");
+      const result = await dispatch(
+        saveCandidateProfile({ mode, profileData: payload }),
+      ).unwrap();
 
       reset(getDefaultValues(result.data));
 
@@ -358,7 +329,7 @@ const CandidateProfilePage = () => {
       {hasLoadError && (
         <SectionError
           title="Could not load profile"
-          message={apiError}
+          message={profileState.error}
           onRetry={handleRetryLoad}
         />
       )}

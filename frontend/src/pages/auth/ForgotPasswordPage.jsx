@@ -8,7 +8,8 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { forgotPassword } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { requestPasswordReset } from "../../features/auth/authThunks";
 
 import AuthPageShell from "../../components/auth/AuthPageShell";
 import AuthResultState from "../../components/auth/AuthResultState";
@@ -23,6 +24,7 @@ import { emailSchema } from "../../features/auth/auth.schemas";
 import getApiError from "../../utils/getApiError";
 
 const ForgotPasswordPage = () => {
+  const dispatch = useAppDispatch();
   const [apiError, setApiError] = useState("");
 
   const [successMessage, setSuccessMessage] = useState("");
@@ -47,7 +49,7 @@ const ForgotPasswordPage = () => {
     setApiError("");
 
     try {
-      const result = await forgotPassword(formData.email);
+      const result = await dispatch(requestPasswordReset(formData.email)).unwrap();
 
       setSuccessMessage(
         result.message ||
@@ -56,7 +58,7 @@ const ForgotPasswordPage = () => {
 
       setPageState("success");
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setApiError(normalizedError.message);
     }

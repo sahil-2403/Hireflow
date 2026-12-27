@@ -8,7 +8,11 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { googleRegister, registerUser } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import {
+  registerWithEmail,
+  registerWithGoogle,
+} from "../../features/auth/authThunks";
 
 import PasswordField from "../../components/common/PasswordField";
 
@@ -23,7 +27,6 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import { registerSchema } from "../../features/auth/auth.schemas";
 
-import useAuth from "../../hooks/useAuth";
 
 import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
@@ -72,7 +75,7 @@ const getRoleButtonClassName = (isSelected) => {
 
 const RegisterPage = () => {
   const navigate = useNavigate();
-  const { signIn } = useAuth();
+  const dispatch = useAppDispatch();
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
 
   const {
@@ -88,7 +91,6 @@ const RegisterPage = () => {
 
     defaultValues: {
       role: ROLES.CANDIDATE,
-      username: "",
       email: "",
       password: "",
       confirmPassword: "",
@@ -128,13 +130,11 @@ const RegisterPage = () => {
     setIsGoogleSubmitting(true);
 
     try {
-      const result = await googleRegister({
-        credential,
-        role: selectedRole,
-      });
+      const user = await dispatch(
+        registerWithGoogle({ credential, role: selectedRole }),
+      ).unwrap();
 
-      signIn(result.data.user);
-      navigateToDashboard(result.data.user.role);
+      navigateToDashboard(user.role);
     } catch (error) {
       const normalizedError = getApiError(error);
 
@@ -154,7 +154,6 @@ const RegisterPage = () => {
 
       const supportedFields = [
         "role",
-        "username",
         "email",
         "password",
         "confirmPassword",
@@ -175,14 +174,13 @@ const RegisterPage = () => {
 
   const onSubmit = async (formData) => {
     const registrationData = {
-      username: formData.username,
       email: formData.email,
       password: formData.password,
       role: formData.role,
     };
 
     try {
-      const result = await registerUser(registrationData);
+      const result = await dispatch(registerWithEmail(registrationData)).unwrap();
 
       navigate("/login", {
         replace: true,
@@ -312,27 +310,15 @@ const RegisterPage = () => {
           <div className="h-px flex-1 bg-slate-200" />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextInput
-            id="username"
-            type="text"
-            label="Username"
-            autoComplete="username"
-            placeholder="Choose a username"
-            error={errors.username?.message}
-            {...register("username")}
-          />
-
-          <TextInput
-            id="email"
-            type="email"
-            label="Email address"
-            autoComplete="email"
-            placeholder="you@example.com"
-            error={errors.email?.message}
-            {...register("email")}
-          />
-        </div>
+        <TextInput
+          id="email"
+          type="email"
+          label="Email address"
+          autoComplete="email"
+          placeholder="you@example.com"
+          error={errors.email?.message}
+          {...register("email")}
+        />
 
         <div className="grid gap-4 sm:grid-cols-2">
           <PasswordField

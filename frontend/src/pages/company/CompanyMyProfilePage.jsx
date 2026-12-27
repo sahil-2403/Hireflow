@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  AtSign,
+  UserRound,
   Building2,
   LoaderCircle,
   Mail,
@@ -14,10 +14,12 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  getMyCompanyMemberProfile,
-  updateMyCompanyMemberProfile,
-} from "../../api/companyMember.api";
+  fetchMyCompanyMemberProfile,
+  saveMyCompanyMemberProfile,
+} from "../../features/companies/companiesThunks";
+import { selectMyCompanyMemberProfile } from "../../features/companies/companiesSlice";
 
 import ProfileIdentityCard from "../../components/account/ProfileIdentityCard";
 
@@ -51,10 +53,10 @@ import isCompanyOwnerProfileMissingError from "../../utils/isCompanyOwnerProfile
 import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingError";
 import notify from "../../utils/notify";
 
-const getDefaultValues = (profile = null) => {
+const getDefaultValues = (profile = null, user = null) => {
   return {
-    firstName: profile?.member?.firstName ?? "",
-    lastName: profile?.member?.lastName ?? "",
+    firstName: profile?.member?.firstName || user?.firstName || "",
+    lastName: profile?.member?.lastName || user?.lastName || "",
     phone: profile?.member?.phone ?? "",
     jobTitle: profile?.member?.jobTitle ?? "",
   };
@@ -72,7 +74,12 @@ const convertFormDataToPayload = (formData) => {
 const getFullName = (values, user) => {
   const name = [values.firstName, values.lastName].filter(Boolean).join(" ");
 
-  return name || user?.username || user?.email || "Your profile";
+  return (
+    name ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    "Your profile"
+  );
 };
 
 const AccountInformationItem = ({ icon: Icon, label, value, company }) => {
@@ -103,6 +110,16 @@ const AccountInformationItem = ({ icon: Icon, label, value, company }) => {
 
 const AccountInfoCard = ({ user, profile }) => {
   const companyName = profile?.company?.name || "Company profile required";
+  const memberName = [profile?.member?.firstName, profile?.member?.lastName]
+    .filter(Boolean)
+    .join(" ");
+  const accountName =
+    memberName ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
+    "Unavailable";
+  const isRecruiter = profile?.member?.memberRole === "recruiter";
 
   const items = [
     {
@@ -112,10 +129,10 @@ const AccountInfoCard = ({ user, profile }) => {
       company: profile?.company || null,
     },
     {
-      key: "username",
-      label: "Username",
-      value: user?.username || "Unavailable",
-      icon: AtSign,
+      key: "account-name",
+      label: isRecruiter ? "Recruiter name" : "Company admin",
+      value: accountName,
+      icon: UserRound,
     },
     {
       key: "email",
@@ -174,10 +191,20 @@ const AccountInfoCard = ({ user, profile }) => {
 const CompanyMyProfilePage = () => {
   const { user, updateUser } = useAuth();
 
-  const [pageStatus, setPageStatus] = useState("loading");
-  const [mode, setMode] = useState("edit");
-  const [profile, setProfile] = useState(null);
-  const [apiError, setApiError] = useState("");
+  const dispatch = useAppDispatch();
+  const profileRecord = useAppSelector(selectMyCompanyMemberProfile);
+  const profile = profileRecord.data;
+  const mode = profileRecord.status === "missing" ? "create" : "edit";
+  const pageStatus =
+    profileRecord.status === "success" || profileRecord.status === "missing"
+      ? "ready"
+      : profileRecord.status;
+  const apiError =
+    profileRecord.status === "error" ||
+    profileRecord.status === "company-missing"
+      ? profileRecord.error?.message || ""
+      : "";
+  const [formError, setFormError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   const {
@@ -188,7 +215,7 @@ const CompanyMyProfilePage = () => {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(companyMemberProfileSchema),
-    defaultValues: getDefaultValues(),
+    defaultValues: getDefaultValues(null, user),
   });
 
   const watchedValues = useWatch({ control }) ?? getDefaultValues();
@@ -198,79 +225,38 @@ const CompanyMyProfilePage = () => {
   }, [watchedValues, user]);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchMyCompanyMemberProfile());
+  }, [dispatch, loadAttempt]);
 
-    const loadProfile = async () => {
-      try {
-        const result = await getMyCompanyMemberProfile();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setProfile(result.data);
-        setMode("edit");
-        setApiError("");
-        reset(getDefaultValues(result.data));
-        setPageStatus("ready");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (isCompanyProfileMissingError(normalizedError)) {
-          setProfile(null);
-          setApiError(normalizedError.message);
-          setPageStatus("company-missing");
-          return;
-        }
-
-        if (isCompanyOwnerProfileMissingError(normalizedError)) {
-          setProfile(null);
-          setMode("create");
-          setApiError("");
-          reset(getDefaultValues());
-          setPageStatus("ready");
-          return;
-        }
-
-        setApiError(normalizedError.message);
-        setPageStatus("error");
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [loadAttempt, reset]);
+  useEffect(() => {
+    if (profileRecord.status === "success") {
+      reset(getDefaultValues(profileRecord.data, user));
+    } else if (profileRecord.status === "missing") {
+      reset(getDefaultValues(null, user));
+    }
+  }, [profileRecord.status, profileRecord.data, reset, user]);
 
   const handleRetryLoad = () => {
-    setApiError("");
-    setPageStatus("loading");
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
   };
 
   const onSubmit = async (formData) => {
-    setApiError("");
+    setFormError("");
 
     const payload = convertFormDataToPayload(formData);
 
     try {
-      const result = await updateMyCompanyMemberProfile(payload);
+      const result = await dispatch(
+        saveMyCompanyMemberProfile(payload),
+      ).unwrap();
 
-      setProfile(result.data);
-      setMode("edit");
       reset(getDefaultValues(result.data));
 
       notify.success(result.message || "Profile updated successfully.");
     } catch (error) {
       const normalizedError = getApiError(error);
 
-      setApiError(normalizedError.message);
+      setFormError(normalizedError.message);
     }
   };
 
@@ -338,9 +324,9 @@ const CompanyMyProfilePage = () => {
                 </CardHeader>
 
                 <CardBody>
-                  {apiError && (
+                  {formError && (
                     <Alert variant="error" className="mb-5">
-                      {apiError}
+                      {formError}
                     </Alert>
                   )}
 
@@ -349,7 +335,7 @@ const CompanyMyProfilePage = () => {
                       id="firstName"
                       type="text"
                       label="First name"
-                      placeholder="Sahil"
+                      placeholder="First Name"
                       error={errors.firstName?.message}
                       {...register("firstName")}
                     />
@@ -358,7 +344,7 @@ const CompanyMyProfilePage = () => {
                       id="lastName"
                       type="text"
                       label="Last name"
-                      placeholder="Pawar"
+                      placeholder="Last Name"
                       error={errors.lastName?.message}
                       {...register("lastName")}
                     />
@@ -367,7 +353,7 @@ const CompanyMyProfilePage = () => {
                       id="jobTitle"
                       type="text"
                       label="Job title"
-                      placeholder="Founder, HR Manager, Technical Recruiter"
+                      placeholder="Enter job title"
                       error={errors.jobTitle?.message}
                       {...register("jobTitle")}
                     />
@@ -376,7 +362,7 @@ const CompanyMyProfilePage = () => {
                       id="phone"
                       type="text"
                       label="Phone"
-                      placeholder="+91 98765 43210"
+                      placeholder="Enter contact number"
                       hint="Optional. Maximum 20 characters."
                       error={errors.phone?.message}
                       {...register("phone")}

@@ -243,7 +243,9 @@ const CandidateReadinessCard = ({
 
   const fullName =
     [profile?.firstName, profile?.lastName].filter(Boolean).join(" ") ||
-    user?.username ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    user?.firstName ||
     "Candidate";
 
   return (

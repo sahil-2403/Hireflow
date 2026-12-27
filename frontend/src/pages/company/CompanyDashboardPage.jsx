@@ -15,12 +15,19 @@ import {
 
 import { Link } from "react-router-dom";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  getCompanyHiringFunnel,
-  getCompanyOverview,
-  getCompanyTopApplicants,
-  getCompanyTopJobs,
-} from "../../api/analytics.api";
+  fetchCompanyHiringFunnel,
+  fetchCompanyOverview,
+  fetchCompanyTopApplicants,
+  fetchCompanyTopJobs,
+} from "../../features/analytics/analyticsThunks";
+import {
+  selectCompanyHiringFunnel,
+  selectCompanyOverview,
+  selectCompanyTopApplicants,
+  selectCompanyTopJobs,
+} from "../../features/analytics/analyticsSlice";
 
 import CompanyMetricCard from "../../components/company/CompanyMetricCard";
 import CompanySetupRequired from "../../components/company/CompanySetupRequired";
@@ -48,16 +55,7 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import useAuth from "../../hooks/useAuth";
 
-import getApiError from "../../utils/getApiError";
 import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingError";
-
-const createInitialState = (dataKey, initialData) => {
-  return {
-    status: "loading",
-    [dataKey]: initialData,
-    errorMessage: "",
-  };
-};
 
 const CompanyWorkspaceCard = ({ company, canManageCompany = false }) => {
   if (!company) {
@@ -137,199 +135,61 @@ const CompanyWorkspaceCard = ({ company, canManageCompany = false }) => {
 const CompanyDashboardPage = () => {
   const { user } = useAuth();
 
-  const [overviewState, setOverviewState] = useState(
-    createInitialState("data", null),
+  const dispatch = useAppDispatch();
+
+  const overviewRecord = useAppSelector(selectCompanyOverview);
+  const funnelRecord = useAppSelector(selectCompanyHiringFunnel);
+  const topJobsRecord = useAppSelector(selectCompanyTopJobs);
+  const topApplicantsRecord = useAppSelector(selectCompanyTopApplicants);
+
+  const isOverviewCompanyMissing = isCompanyProfileMissingError(
+    overviewRecord.error,
   );
 
-  const [funnelState, setFunnelState] = useState(
-    createInitialState("data", null),
-  );
+  const overviewState = {
+    status: isOverviewCompanyMissing ? "company-missing" : overviewRecord.status,
+    data: overviewRecord.data,
+    errorMessage: overviewRecord.error?.message || "",
+  };
 
-  const [topJobsState, setTopJobsState] = useState(
-    createInitialState("jobs", []),
-  );
+  const funnelState = {
+    status: funnelRecord.status,
+    data: funnelRecord.data,
+    errorMessage: funnelRecord.error?.message || "",
+  };
 
-  const [topApplicantsState, setTopApplicantsState] = useState(
-    createInitialState("applicants", []),
-  );
+  const topJobsState = {
+    status: topJobsRecord.status,
+    jobs: topJobsRecord.data || [],
+    errorMessage: topJobsRecord.error?.message || "",
+  };
+
+  const topApplicantsState = {
+    status: topApplicantsRecord.status,
+    applicants: topApplicantsRecord.data || [],
+    errorMessage: topApplicantsRecord.error?.message || "",
+  };
 
   const [overviewAttempt, setOverviewAttempt] = useState(0);
-
   const [funnelAttempt, setFunnelAttempt] = useState(0);
-
   const [topJobsAttempt, setTopJobsAttempt] = useState(0);
-
   const [topApplicantsAttempt, setTopApplicantsAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchOverview = async () => {
-      setOverviewState(createInitialState("data", null));
-
-      try {
-        const result = await getCompanyOverview();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setOverviewState({
-          status: "success",
-          data: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setOverviewState({
-          status: isCompanyProfileMissingError(normalizedError)
-            ? "company-missing"
-            : "error",
-
-          data: null,
-
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchOverview();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [overviewAttempt]);
+    dispatch(fetchCompanyOverview());
+  }, [dispatch, overviewAttempt]);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchFunnel = async () => {
-      setFunnelState(createInitialState("data", null));
-
-      try {
-        const result = await getCompanyHiringFunnel();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setFunnelState({
-          status: "success",
-          data: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setFunnelState({
-          status: "error",
-          data: null,
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchFunnel();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [funnelAttempt]);
+    dispatch(fetchCompanyHiringFunnel());
+  }, [dispatch, funnelAttempt]);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchTopJobs = async () => {
-      setTopJobsState(createInitialState("jobs", []));
-
-      try {
-        const result = await getCompanyTopJobs({
-          limit: 5,
-        });
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setTopJobsState({
-          status: "success",
-          jobs: result.data ?? [],
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setTopJobsState({
-          status: "error",
-          jobs: [],
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchTopJobs();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [topJobsAttempt]);
+    dispatch(fetchCompanyTopJobs({ limit: 5 }));
+  }, [dispatch, topJobsAttempt]);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchTopApplicants = async () => {
-      setTopApplicantsState(createInitialState("applicants", []));
-
-      try {
-        const result = await getCompanyTopApplicants({
-          limit: 5,
-        });
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setTopApplicantsState({
-          status: "success",
-
-          applicants: result.data ?? [],
-
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setTopApplicantsState({
-          status: "error",
-          applicants: [],
-          errorMessage: normalizedError.message,
-        });
-      }
-    };
-
-    fetchTopApplicants();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [topApplicantsAttempt]);
+    dispatch(fetchCompanyTopApplicants({ limit: 5 }));
+  }, [dispatch, topApplicantsAttempt]);
 
   const overview = overviewState.data;
 

@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import Company from "./company.model.js";
 import Recruiter from "../recruiter/recruiter.model.js";
 import User from "../auth/auth.model.js";
@@ -16,6 +18,28 @@ import {
 } from "../../shared/utils/companyAccess.js";
 
 import { getJobPostAssistantUsage } from "../ai/aiJobPost.service.js";
+
+const generateUniqueUsername = async (email) => {
+  const emailPrefix = email
+    .split("@")[0]
+    .replace(/[^a-zA-Z0-9_]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .toLowerCase();
+
+  const base = (emailPrefix.length >= 3 ? emailPrefix : "user").slice(0, 20);
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const username = `${base}_${randomBytes(3).toString("hex")}`;
+    const existingUser = await User.findOne({ username });
+
+    if (!existingUser) {
+      return username;
+    }
+  }
+
+  throw new ApiError(500, "Unable to generate a unique username");
+};
 
 const getMyCompany = async (userId, role) => {
   const company = await getStaffCompany(
@@ -111,24 +135,24 @@ const createRecruiter = async (ownerId, recruiterData) => {
   const company = await getOwnerCompany(ownerId);
 
   const existingUser = await User.findOne({
-    $or: [{ email: recruiterData.email }, { username: recruiterData.username }],
+    email: recruiterData.email,
   });
 
   if (existingUser) {
-    if (existingUser.email === recruiterData.email) {
-      throw new ApiError(409, "Email already exists");
-    }
-
-    throw new ApiError(409, "Username already exists");
+    throw new ApiError(409, "Email already exists");
   }
 
   let user;
 
   try {
+    const username = await generateUniqueUsername(recruiterData.email);
+
     user = await User.create({
-      username: recruiterData.username,
+      username,
       email: recruiterData.email,
       password: recruiterData.password,
+      firstName: recruiterData.firstName,
+      lastName: recruiterData.lastName,
       role: ROLES.RECRUITER,
       isEmailVerified: true,
     });

@@ -10,7 +10,8 @@ import {
   LoaderCircle,
 } from "lucide-react";
 
-import { generateApplicationInterviewKit } from "../../api/ai.api";
+import { useAppDispatch } from "../../app/hooks";
+import { generateInterviewKit } from "../../features/ai/aiThunks";
 
 import getApiError from "../../utils/getApiError";
 
@@ -124,6 +125,8 @@ const CompanyApplicationInterviewKitCard = ({
   resultsContainerId,
   onResultVisibilityChange,
 }) => {
+  const dispatch = useAppDispatch();
+
   const [generatedInterviewKit, setGeneratedInterviewKit] = useState(null);
 
   const [generatedUsage, setGeneratedUsage] = useState(null);
@@ -177,7 +180,7 @@ const CompanyApplicationInterviewKitCard = ({
       setErrorMessage("");
       setSuccessMessage("");
 
-      const result = await generateApplicationInterviewKit(applicationId);
+      const result = await dispatch(generateInterviewKit(applicationId)).unwrap();
 
       setGeneratedInterviewKit(result.data.interviewKit);
       setGeneratedUsage(result.data.usage);
@@ -187,7 +190,7 @@ const CompanyApplicationInterviewKitCard = ({
 
       onResultVisibilityChange?.(true);
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setErrorMessage(normalizedError.message);
 

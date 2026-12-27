@@ -11,10 +11,15 @@ import {
 import { Link } from "react-router-dom";
 
 import {
-  getMyCandidateProfile,
   uploadCandidateResume,
   viewCandidateResume,
 } from "../../api/candidate.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchMyCandidateProfile } from "../../features/candidates/candidatesThunks";
+import {
+  selectMyCandidateProfile,
+  setMyCandidateProfile,
+} from "../../features/candidates/candidatesSlice";
 
 import CandidateResumeInsightsCard from "../../components/ai/CandidateResumeInsightsCard";
 
@@ -259,11 +264,18 @@ const MissingProfileState = () => {
 const CandidateResumePage = () => {
   const fileInputRef = useRef(null);
 
-  const [pageStatus, setPageStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const profileState = useAppSelector(selectMyCandidateProfile);
+  const profile = profileState.data;
 
-  const [profile, setProfile] = useState(null);
+  const pageStatus =
+    profileState.status === "success"
+      ? "ready"
+      : profileState.status === "missing"
+        ? "missing-profile"
+        : profileState.status;
 
-  const [pageErrorMessage, setPageErrorMessage] = useState("");
+  const pageErrorMessage = profileState.error;
 
   const [selectedFile, setSelectedFile] = useState(null);
 
@@ -276,54 +288,10 @@ const CandidateResumePage = () => {
   const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const loadProfile = async () => {
-      try {
-        setPageStatus("loading");
-
-        setPageErrorMessage("");
-
-        const result = await getMyCandidateProfile();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setProfile(result.data);
-        setPageStatus("ready");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        if (normalizedError.statusCode === 404) {
-          setProfile(null);
-
-          setPageStatus("missing-profile");
-
-          return;
-        }
-
-        setPageErrorMessage(normalizedError.message);
-
-        setPageStatus("error");
-      }
-    };
-
-    loadProfile();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [loadAttempt]);
+    dispatch(fetchMyCandidateProfile());
+  }, [dispatch, loadAttempt]);
 
   const handleRetryLoad = () => {
-    setPageErrorMessage("");
-    setPageStatus("loading");
-
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
   };
 
@@ -376,7 +344,7 @@ const CandidateResumePage = () => {
 
       const result = await uploadCandidateResume(selectedFile);
 
-      setProfile(result.data);
+      dispatch(setMyCandidateProfile(result.data));
       setSelectedFile(null);
 
       if (fileInputRef.current) {

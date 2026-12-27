@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
 
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  getMyApplicationSummary,
-  listMyApplications,
-} from "../../api/application.api";
+  fetchMyApplications,
+  fetchMyApplicationSummary,
+} from "../../features/applications/applicationsThunks";
+import {
+  selectMyApplications,
+  selectMyApplicationSummary,
+} from "../../features/applications/applicationsSlice";
 
 import CandidateApplicationsList from "../../components/candidate/CandidateApplicationsList";
 import CandidateApplicationsSummary from "../../components/candidate/CandidateApplicationsSummary";
 
 import PageHero from "../../components/ui/PageHero";
 
-import getApiError from "../../utils/getApiError";
 
 const APPLICATION_STATUS_OPTIONS = [
   {
@@ -43,142 +47,42 @@ const APPLICATION_STATUS_OPTIONS = [
   },
 ];
 
-const INITIAL_LIST_STATE = {
-  status: "loading",
-  applicationsData: null,
-  errorMessage: "",
-  successfulQuery: null,
-};
-
-const INITIAL_SUMMARY_STATE = {
-  status: "loading",
-  summary: null,
-  errorMessage: "",
-};
-
 const CandidateApplicationsPage = () => {
-  const [listState, setListState] = useState(INITIAL_LIST_STATE);
+  const dispatch = useAppDispatch();
+  const listRecord = useAppSelector(selectMyApplications);
+  const summaryRecord = useAppSelector(selectMyApplicationSummary);
 
-  const [summaryState, setSummaryState] = useState(INITIAL_SUMMARY_STATE);
+  const listState = {
+    status: listRecord.status,
+    applicationsData: listRecord.data,
+    errorMessage: listRecord.error,
+    successfulQuery: listRecord.successfulQuery,
+  };
+
+  const summaryState = {
+    status: summaryRecord.status,
+    summary: summaryRecord.data,
+    errorMessage: summaryRecord.error,
+  };
 
   const [selectedStatus, setSelectedStatus] = useState("");
-
   const [page, setPage] = useState(1);
-
   const [listLoadAttempt, setListLoadAttempt] = useState(0);
-
   const [summaryLoadAttempt, setSummaryLoadAttempt] = useState(0);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    const params = { page, limit: 10 };
 
-    const fetchApplications = async () => {
-      const requestedQuery = {
-        page,
-        status: selectedStatus,
-      };
+    if (selectedStatus) {
+      params.status = selectedStatus;
+    }
 
-      setListState((currentState) => ({
-        ...currentState,
-        status: "loading",
-        errorMessage: "",
-      }));
-
-      try {
-        const params = {
-          page,
-          limit: 10,
-        };
-
-        if (selectedStatus) {
-          params.status = selectedStatus;
-        }
-
-        const result = await listMyApplications(params);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setListState({
-          status: "success",
-          applicationsData: result.data,
-          errorMessage: "",
-          successfulQuery: requestedQuery,
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        /*
-         * Keep the most recent successful
-         * rows and query metadata visible.
-         */
-        setListState((currentState) => ({
-          ...currentState,
-          status: "error",
-          errorMessage: normalizedError.message,
-        }));
-      }
-    };
-
-    fetchApplications();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [page, selectedStatus, listLoadAttempt]);
+    dispatch(fetchMyApplications(params));
+  }, [dispatch, page, selectedStatus, listLoadAttempt]);
 
   useEffect(() => {
-    let shouldIgnore = false;
-
-    const fetchApplicationSummary = async () => {
-      setSummaryState((currentState) => ({
-        ...currentState,
-        status: "loading",
-        errorMessage: "",
-      }));
-
-      try {
-        const result = await getMyApplicationSummary();
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setSummaryState({
-          status: "success",
-          summary: result.data,
-          errorMessage: "",
-        });
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        /*
-         * Preserve previously loaded summary
-         * data if a refresh request fails.
-         */
-        setSummaryState((currentState) => ({
-          ...currentState,
-          status: "error",
-          errorMessage: normalizedError.message,
-        }));
-      }
-    };
-
-    fetchApplicationSummary();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [summaryLoadAttempt]);
+    dispatch(fetchMyApplicationSummary());
+  }, [dispatch, summaryLoadAttempt]);
 
   const handleStatusChange = (nextStatus) => {
     setSelectedStatus(nextStatus);

@@ -15,11 +15,13 @@ import {
 
 import { Link, useParams } from "react-router-dom";
 
+import { viewManagedApplicationResume } from "../../api/application.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
 import {
-  getManagedJobApplicationDetails,
-  updateManagedApplicationStatus,
-  viewManagedApplicationResume,
-} from "../../api/application.api";
+  changeManagedApplicationStatus,
+  fetchManagedApplicationDetails,
+} from "../../features/applications/applicationsThunks";
+import { selectManagedApplicationDetails } from "../../features/applications/applicationsSlice";
 
 import CompanyApplicationInterviewKitCard from "../../components/ai/CompanyApplicationInterviewKitCard";
 import CompanyApplicationResumeReviewCard from "../../components/ai/CompanyApplicationResumeReviewCard";
@@ -49,12 +51,20 @@ import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
 import openPdfBlob from "../../utils/openPdfBlob";
 
-const getCandidateName = (candidate) => {
+const getCandidateName = (candidate, candidateUser) => {
   const name = [candidate?.firstName, candidate?.lastName]
     .filter(Boolean)
     .join(" ");
 
-  return name || "Candidate unavailable";
+  return (
+    name ||
+    candidateUser?.displayName ||
+    [candidateUser?.firstName, candidateUser?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    candidateUser?.firstName ||
+    "Candidate"
+  );
 };
 
 const getChangedByLabel = (changedBy) => {
@@ -66,7 +76,12 @@ const getChangedByLabel = (changedBy) => {
     return "User";
   }
 
-  return changedBy.username || changedBy.email || "User";
+  return (
+    changedBy.displayName ||
+    [changedBy.firstName, changedBy.lastName].filter(Boolean).join(" ") ||
+    changedBy.firstName ||
+    "User"
+  );
 };
 
 const DetailItem = ({ label, value }) => {
@@ -689,8 +704,15 @@ const ApplicationSubmissionCard = ({ application }) => {
           <DetailItem
             label="Reviewed by"
             value={
-              application?.reviewedBy?.username ||
-              application?.reviewedBy?.email
+              application?.reviewedBy?.displayName ||
+              [
+                application?.reviewedBy?.firstName,
+                application?.reviewedBy?.lastName,
+              ]
+                .filter(Boolean)
+                .join(" ") ||
+              application?.reviewedBy?.firstName ||
+              "Not reviewed"
             }
           />
         </div>
@@ -718,11 +740,20 @@ const ApplicationSubmissionCard = ({ application }) => {
 const CompanyApplicationDetailsPage = () => {
   const { jobId, applicationId } = useParams();
 
-  const [requestStatus, setRequestStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const detailsRecord = useAppSelector(selectManagedApplicationDetails);
 
-  const [details, setDetails] = useState(null);
+  const isCurrentApplication =
+    detailsRecord.jobId === jobId &&
+    detailsRecord.applicationId === applicationId;
 
-  const [errorMessage, setErrorMessage] = useState("");
+  const requestStatus = isCurrentApplication
+    ? detailsRecord.status
+    : "loading";
+  const details = isCurrentApplication ? detailsRecord.data : null;
+  const errorMessage = isCurrentApplication
+    ? detailsRecord.error?.message || ""
+    : "";
 
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -735,51 +766,16 @@ const CompanyApplicationDetailsPage = () => {
   const [activeAiPanel, setActiveAiPanel] = useState(null);
 
   useEffect(() => {
-    let shouldIgnore = false;
+    dispatch(fetchManagedApplicationDetails({ jobId, applicationId }));
+  }, [dispatch, jobId, applicationId, refreshKey]);
 
-    const fetchDetails = async () => {
-      try {
-        setRequestStatus("loading");
+  useEffect(() => {
+    if (!details) return;
 
-        setErrorMessage("");
-
-        const result = await getManagedJobApplicationDetails(
-          jobId,
-          applicationId,
-        );
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        const nextStatuses = result.data?.allowedNextStatuses ?? [];
-
-        setDetails(result.data);
-
-        setSelectedNextStatus(nextStatuses[0] || "");
-
-        setActiveAiPanel(null);
-
-        setRequestStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        setRequestStatus("error");
-      }
-    };
-
-    fetchDetails();
-
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [jobId, applicationId, refreshKey]);
+    const nextStatuses = details.allowedNextStatuses ?? [];
+    setSelectedNextStatus(nextStatuses[0] || "");
+    setActiveAiPanel(null);
+  }, [details]);
 
   const application = details?.application;
 
@@ -792,7 +788,9 @@ const CompanyApplicationDetailsPage = () => {
 
   const allowedNextStatuses = details?.allowedNextStatuses ?? [];
 
-  const candidateName = details ? getCandidateName(candidate) : "Candidate";
+  const candidateName = details
+    ? getCandidateName(candidate, candidateUser)
+    : "Candidate";
 
   const handleStatusUpdate = async () => {
     if (!selectedNextStatus || updatingStatus) {
@@ -812,10 +810,12 @@ const CompanyApplicationDetailsPage = () => {
     try {
       setUpdatingStatus(selectedNextStatus);
 
-      const result = await updateManagedApplicationStatus(
-        applicationId,
-        selectedNextStatus,
-      );
+      const result = await dispatch(
+        changeManagedApplicationStatus({
+          applicationId,
+          status: selectedNextStatus,
+        }),
+      ).unwrap();
 
       notify.success(result.message || "Application status updated.");
 

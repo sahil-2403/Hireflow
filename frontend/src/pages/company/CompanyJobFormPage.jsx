@@ -8,13 +8,14 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { getMyCompany } from "../../api/company.api";
-
+import { useAppDispatch } from "../../app/hooks";
+import { fetchMyCompany } from "../../features/companies/companiesThunks";
 import {
-  createManagedJob,
-  getManagedJobById,
-  updateManagedJob,
-} from "../../api/job.api";
+  createCompanyJob,
+  fetchManagedJobById,
+  fetchManagedJobs,
+  updateCompanyJob,
+} from "../../features/jobs/jobsThunks";
 
 import CompanyJobPostAssistantCard from "../../components/ai/CompanyJobPostAssistantCard";
 
@@ -149,8 +150,19 @@ const convertFormDataToPayload = (formData) => {
   };
 };
 
+const normalizeThunkError = (error) => {
+  if (error?.response || error?.request) return getApiError(error);
+  return {
+    statusCode: error?.statusCode ?? null,
+    message: error?.message || "The request could not be completed.",
+    errors: error?.errors || [],
+  };
+};
+
 const CompanyJobFormPage = () => {
   const { jobId } = useParams();
+
+  const dispatch = useAppDispatch();
 
   const navigate = useNavigate();
 
@@ -191,9 +203,10 @@ const CompanyJobFormPage = () => {
         setIsCompanyMissing(false);
 
         const [companyResult, jobResult] = await Promise.all([
-          getMyCompany(),
-
-          isEditMode ? getManagedJobById(jobId) : Promise.resolve(null),
+          dispatch(fetchMyCompany()).unwrap(),
+          isEditMode
+            ? dispatch(fetchManagedJobById(jobId)).unwrap()
+            : Promise.resolve(null),
         ]);
 
         if (shouldIgnore) {
@@ -201,11 +214,11 @@ const CompanyJobFormPage = () => {
         }
 
         setAiJobPostAvailability(
-          companyResult.data?.aiJobPostAssistant || null,
+          companyResult?.aiJobPostAssistant || null,
         );
 
         if (isEditMode) {
-          reset(getDefaultValuesFromJob(jobResult.data));
+          reset(getDefaultValuesFromJob(jobResult));
         } else {
           reset(defaultValues);
         }
@@ -216,7 +229,7 @@ const CompanyJobFormPage = () => {
           return;
         }
 
-        const normalizedError = getApiError(error);
+        const normalizedError = normalizeThunkError(error);
 
         if (isCompanyProfileMissingError(normalizedError)) {
           setIsCompanyMissing(true);
@@ -256,8 +269,10 @@ const CompanyJobFormPage = () => {
 
     try {
       const result = isEditMode
-        ? await updateManagedJob(jobId, payload)
-        : await createManagedJob(payload);
+        ? await dispatch(updateCompanyJob({ jobId, jobData: payload })).unwrap()
+        : await dispatch(createCompanyJob(payload)).unwrap();
+
+      dispatch(fetchManagedJobs());
 
       notify.success(
         result.message ||
@@ -270,7 +285,7 @@ const CompanyJobFormPage = () => {
         replace: true,
       });
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = getApiError(error?.message ? error : error?.payload || error);
 
       if (isCompanyProfileMissingError(normalizedError)) {
         setIsCompanyMissing(true);

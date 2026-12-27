@@ -2,10 +2,24 @@ import { useEffect } from "react";
 
 import apiClient from "../../api/apiClient";
 import { refreshSession } from "../../api/auth.api";
-import useAuth from "../../hooks/useAuth";
+import { useAppDispatch } from "../../app/hooks";
+import { bootstrapAuth } from "./authThunks";
+import { clearCredentials } from "./authSlice";
+
+let refreshSessionRequest = null;
+
+const refreshSessionOnce = () => {
+  if (!refreshSessionRequest) {
+    refreshSessionRequest = refreshSession().finally(() => {
+      refreshSessionRequest = null;
+    });
+  }
+
+  return refreshSessionRequest;
+};
 
 const AuthInterceptor = ({ children }) => {
-  const { signOut } = useAuth();
+  const dispatch = useAppDispatch();
 
   useEffect(() => {
     const responseInterceptor = apiClient.interceptors.response.use(
@@ -29,10 +43,10 @@ const AuthInterceptor = ({ children }) => {
           originalRequest._authRetry = true;
 
           try {
-            await refreshSession();
+            await refreshSessionOnce();
             return apiClient(originalRequest);
           } catch (refreshError) {
-            signOut();
+            dispatch(clearCredentials());
             return Promise.reject(refreshError);
           }
         }
@@ -41,10 +55,12 @@ const AuthInterceptor = ({ children }) => {
       },
     );
 
+    dispatch(bootstrapAuth());
+
     return () => {
       apiClient.interceptors.response.eject(responseInterceptor);
     };
-  }, [signOut]);
+  }, [dispatch]);
 
   return children;
 };

@@ -8,7 +8,8 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { googleLogin, login } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { loginUser, loginWithGoogle } from "../../features/auth/authThunks";
 
 import AuthPageShell from "../../components/auth/AuthPageShell";
 import AuthVisualPanel from "../../components/auth/AuthVisualPanel";
@@ -24,7 +25,6 @@ import { ROLES } from "../../features/auth/auth.constants";
 
 import { loginSchema } from "../../features/auth/auth.schemas";
 
-import useAuth from "../../hooks/useAuth";
 
 import getApiError from "../../utils/getApiError";
 import notify from "../../utils/notify";
@@ -34,7 +34,7 @@ const LoginPage = () => {
 
   const navigate = useNavigate();
 
-  const { signIn } = useAuth();
+  const dispatch = useAppDispatch();
 
   const [apiError, setApiError] = useState("");
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
@@ -73,8 +73,6 @@ const LoginPage = () => {
   }, [location.pathname, navigationMessage, navigate]);
 
   const completeSignIn = (user) => {
-    signIn(user);
-
     if (user.role === ROLES.CANDIDATE) {
       navigate("/candidate/dashboard", {
         replace: true,
@@ -99,8 +97,8 @@ const LoginPage = () => {
     setIsGoogleSubmitting(true);
 
     try {
-      const result = await googleLogin(credential);
-      completeSignIn(result.data.user);
+      const user = await dispatch(loginWithGoogle(credential)).unwrap();
+      completeSignIn(user);
     } catch (error) {
       const normalizedError = getApiError(error);
       setApiError(normalizedError.message);
@@ -113,8 +111,8 @@ const LoginPage = () => {
     setApiError("");
 
     try {
-      const result = await login(formData);
-      completeSignIn(result.data.user);
+      const user = await dispatch(loginUser(formData)).unwrap();
+      completeSignIn(user);
     } catch (error) {
       const normalizedError = getApiError(error);
 

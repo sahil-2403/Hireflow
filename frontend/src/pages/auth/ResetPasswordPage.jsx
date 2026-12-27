@@ -8,7 +8,8 @@ import { useForm } from "react-hook-form";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 
-import { resetPassword } from "../../api/auth.api";
+import { useAppDispatch } from "../../app/hooks";
+import { confirmPasswordReset } from "../../features/auth/authThunks";
 
 import AuthPageShell from "../../components/auth/AuthPageShell";
 import AuthResultState from "../../components/auth/AuthResultState";
@@ -24,6 +25,7 @@ import { resetPasswordSchema } from "../../features/auth/auth.schemas";
 import getApiError from "../../utils/getApiError";
 
 const ResetPasswordPage = () => {
+  const dispatch = useAppDispatch();
   const { token } = useParams();
 
   const navigate = useNavigate();
@@ -54,7 +56,7 @@ const ResetPasswordPage = () => {
     };
 
     try {
-      const result = await resetPassword(token, passwordData);
+      const result = await dispatch(confirmPasswordReset({ token, passwordData })).unwrap();
 
       navigate("/login", {
         replace: true,
@@ -64,7 +66,7 @@ const ResetPasswordPage = () => {
         },
       });
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setApiError(normalizedError.message);
     }

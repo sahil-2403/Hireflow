@@ -1,17 +1,6 @@
 import { z } from "zod";
 
 const createRecruiterSchema = z.object({
-  username: z
-    .string()
-    .trim()
-    .min(3, "Username must contain at least 3 characters")
-    .max(30, "Username cannot exceed 30 characters")
-    .regex(
-      /^[a-zA-Z0-9_]+$/,
-      "Username can only contain letters, numbers and underscores",
-    )
-    .transform((value) => value.toLowerCase()),
-
   email: z
     .string()
     .trim()

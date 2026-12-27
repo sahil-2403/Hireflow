@@ -1,8 +1,11 @@
 import { useId, useRef, useState } from "react";
 
+import { useAppDispatch } from "../../app/hooks";
+import { removeProfilePhoto } from "../../features/auth/authThunks";
+
 import { LoaderCircle, Trash2, Upload } from "lucide-react";
 
-import { deleteProfilePhoto, uploadProfilePhoto } from "../../api/auth.api";
+import { uploadProfilePhoto } from "../../api/auth.api";
 
 import getApiError from "../../utils/getApiError";
 
@@ -30,6 +33,7 @@ const validateProfilePhotoFile = (file) => {
 };
 
 const ProfilePhotoManager = ({ user, updateUser }) => {
+  const dispatch = useAppDispatch();
   const inputId = useId();
   const fileInputRef = useRef(null);
 
@@ -99,7 +103,7 @@ const ProfilePhotoManager = ({ user, updateUser }) => {
 
       setPhotoSuccess(result.message || "Profile photo updated successfully.");
     } catch (error) {
-      const normalizedError = getApiError(error);
+      const normalizedError = { ...getApiError(error), statusCode: error?.statusCode ?? error?.response?.status ?? null };
 
       setPhotoError(normalizedError.message);
     } finally {
@@ -121,7 +125,7 @@ const ProfilePhotoManager = ({ user, updateUser }) => {
       setPhotoError("");
       setPhotoSuccess("");
 
-      const result = await deleteProfilePhoto();
+      const result = await dispatch(removeProfilePhoto()).unwrap();
 
       updateUser(result.data.user);
 

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import User from "./auth.model.js";
 import PasswordResetToken from "./passwordResetToken.model.js";
@@ -34,6 +34,9 @@ const buildAuthUserResponse = (user) => {
   return {
     id: user._id,
     username: user.username,
+    displayName: user.displayName || null,
+    firstName: user.firstName || "",
+    lastName: user.lastName || "",
     email: user.email,
     role: user.role,
     profilePhotoUrl: user.profilePhotoUrl,
@@ -66,7 +69,7 @@ const buildAuthenticatedResult = (user, message) => {
   };
 };
 
-const buildGoogleUsername = (email, googleId) => {
+const generateUniqueUsername = async (email) => {
   const emailPrefix = email
     .split("@")[0]
     .replace(/[^a-zA-Z0-9_]/g, "_")
@@ -74,10 +77,19 @@ const buildGoogleUsername = (email, googleId) => {
     .replace(/^_+|_+$/g, "")
     .toLowerCase();
 
-  const base = emailPrefix.length >= 3 ? emailPrefix : "google_user";
-  const suffix = createHash("sha256").update(googleId).digest("hex").slice(0, 8);
+  const base = (emailPrefix.length >= 3 ? emailPrefix : "user").slice(0, 20);
 
-  return `${base.slice(0, 21)}_${suffix}`;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const suffix = randomBytes(3).toString("hex");
+    const username = `${base}_${suffix}`;
+    const existingUser = await User.findOne({ username });
+
+    if (!existingUser) {
+      return username;
+    }
+  }
+
+  throw new ApiError(500, "Unable to generate a unique username");
 };
 
 const resetPassword = async (token, password) => {
@@ -306,6 +318,27 @@ const loginWithGoogle = async ({ credential }) => {
     throw new ApiError(403, "This account has been deactivated");
   }
 
+  let shouldSaveUser = false;
+
+  if (!user.displayName && googleIdentity.name) {
+    user.displayName = googleIdentity.name;
+    shouldSaveUser = true;
+  }
+
+  if (!user.firstName && googleIdentity.firstName) {
+    user.firstName = googleIdentity.firstName;
+    shouldSaveUser = true;
+  }
+
+  if (!user.lastName && googleIdentity.lastName) {
+    user.lastName = googleIdentity.lastName;
+    shouldSaveUser = true;
+  }
+
+  if (shouldSaveUser) {
+    await user.save();
+  }
+
   return buildAuthenticatedResult(user, "Google login successful");
 };
 
@@ -373,7 +406,6 @@ const getRegistrationSuccessMessage = (role) => {
 };
 
 const registerUser = async ({
-  username,
   email,
   password,
   role = ROLES.CANDIDATE,
@@ -383,12 +415,6 @@ const registerUser = async ({
       400,
       "Registration role must be either candidate or owner",
     );
-  }
-
-  const existingUsername = await User.findOne({ username });
-
-  if (existingUsername && existingUsername.email !== email) {
-    throw new ApiError(409, "Username already exists");
   }
 
   const existingUser = await User.findOne({ email });
@@ -418,6 +444,8 @@ const registerUser = async ({
       message: "Verification email resent. Please check your inbox.",
     };
   }
+
+  const username = await generateUniqueUsername(email);
 
   const user = await User.create({
     username,
@@ -473,7 +501,13 @@ const registerWithGoogle = async ({
   }
 
   const user = await User.create({
-    username: buildGoogleUsername(googleIdentity.email, googleIdentity.googleId),
+    username: await generateUniqueUsername(googleIdentity.email),
+    displayName:
+      googleIdentity.name ||
+      [googleIdentity.firstName, googleIdentity.lastName].filter(Boolean).join(" ") ||
+      "Guest",
+    firstName: googleIdentity.firstName,
+    lastName: googleIdentity.lastName,
     email: googleIdentity.email,
     authProvider: AUTH_PROVIDERS.GOOGLE,
     googleId: googleIdentity.googleId,

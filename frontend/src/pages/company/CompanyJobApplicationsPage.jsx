@@ -13,10 +13,10 @@ import {
 
 import { Link, useParams } from "react-router-dom";
 
-import {
-  listManagedJobApplications,
-  viewManagedApplicationResume,
-} from "../../api/application.api";
+import { viewManagedApplicationResume } from "../../api/application.api";
+import { useAppDispatch, useAppSelector } from "../../app/hooks";
+import { fetchManagedJobApplications } from "../../features/applications/applicationsThunks";
+import { selectManagedJobApplications } from "../../features/applications/applicationsSlice";
 
 import CompanyCandidateComparisonCard from "../../components/ai/CompanyCandidateComparisonCard";
 
@@ -299,11 +299,15 @@ const ApplicantPagination = ({ pagination, onPreviousPage, onNextPage }) => {
 const CompanyJobApplicationsPage = () => {
   const { jobId } = useParams();
 
-  const [requestStatus, setRequestStatus] = useState("loading");
+  const dispatch = useAppDispatch();
+  const managedApplicationsRecord = useAppSelector(selectManagedJobApplications);
 
-  const [applicationsData, setApplicationsData] = useState(null);
-
-  const [errorMessage, setErrorMessage] = useState("");
+  const isCurrentJob = managedApplicationsRecord.jobId === jobId;
+  const requestStatus = isCurrentJob ? managedApplicationsRecord.status : "loading";
+  const applicationsData = isCurrentJob ? managedApplicationsRecord.data : null;
+  const errorMessage = isCurrentJob
+    ? managedApplicationsRecord.error?.message || ""
+    : "";
 
   const [selectedStatus, setSelectedStatus] = useState("");
 
@@ -330,65 +334,29 @@ const CompanyJobApplicationsPage = () => {
   });
 
   useEffect(() => {
-    let shouldIgnore = false;
+    const sortOption = getSortOptionByValue(
+      SORT_OPTIONS,
+      sortValue,
+      SORT_OPTIONS[0],
+    );
 
-    const fetchApplications = async () => {
-      try {
-        setRequestStatus("loading");
-
-        setErrorMessage("");
-
-        const sortOption = getSortOptionByValue(
-          SORT_OPTIONS,
-          sortValue,
-          SORT_OPTIONS[0],
-        );
-
-        const params = {
-          page,
-          limit: 10,
-
-          sortBy: sortOption.sortBy,
-
-          order: sortOption.order,
-        };
-
-        if (selectedStatus) {
-          params.status = selectedStatus;
-        }
-
-        if (search) {
-          params.search = search;
-        }
-
-        const result = await listManagedJobApplications(jobId, params);
-
-        if (shouldIgnore) {
-          return;
-        }
-
-        setApplicationsData(result.data);
-
-        setRequestStatus("success");
-      } catch (error) {
-        if (shouldIgnore) {
-          return;
-        }
-
-        const normalizedError = getApiError(error);
-
-        setErrorMessage(normalizedError.message);
-
-        setRequestStatus("error");
-      }
+    const params = {
+      page,
+      limit: 10,
+      sortBy: sortOption.sortBy,
+      order: sortOption.order,
     };
 
-    fetchApplications();
+    if (selectedStatus) {
+      params.status = selectedStatus;
+    }
 
-    return () => {
-      shouldIgnore = true;
-    };
-  }, [jobId, page, selectedStatus, sortValue, search, loadAttempt]);
+    if (search) {
+      params.search = search;
+    }
+
+    dispatch(fetchManagedJobApplications({ jobId, params }));
+  }, [dispatch, jobId, page, selectedStatus, sortValue, search, loadAttempt]);
 
   const applications = applicationsData?.applications || [];
 
