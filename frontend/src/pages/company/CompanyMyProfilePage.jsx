@@ -55,10 +55,10 @@ import isCompanyOwnerProfileMissingError from "../../utils/isCompanyOwnerProfile
 import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingError";
 import notify from "../../utils/notify";
 
-const getDefaultValues = (profile = null) => {
+const getDefaultValues = (profile = null, user = null) => {
   return {
-    firstName: profile?.member?.firstName ?? "",
-    lastName: profile?.member?.lastName ?? "",
+    firstName: profile?.member?.firstName || user?.firstName || "",
+    lastName: profile?.member?.lastName || user?.lastName || "",
     phone: profile?.member?.phone ?? "",
     jobTitle: profile?.member?.jobTitle ?? "",
   };
@@ -201,7 +201,7 @@ const CompanyMyProfilePage = () => {
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(companyMemberProfileSchema),
-    defaultValues: getDefaultValues(),
+    defaultValues: getDefaultValues(null, user),
   });
 
   const watchedValues = useWatch({ control }) ?? getDefaultValues();
@@ -216,9 +216,9 @@ const CompanyMyProfilePage = () => {
 
   useEffect(() => {
     if (profileRecord.status === "success") {
-      reset(getDefaultValues(profileRecord.data));
+      reset(getDefaultValues(profileRecord.data, user));
     } else if (profileRecord.status === "missing") {
-      reset(getDefaultValues());
+      reset(getDefaultValues(null, user));
     }
   }, [profileRecord.status, profileRecord.data, reset]);
 
