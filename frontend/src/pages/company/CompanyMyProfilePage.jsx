@@ -76,7 +76,12 @@ const convertFormDataToPayload = (formData) => {
 const getFullName = (values, user) => {
   const name = [values.firstName, values.lastName].filter(Boolean).join(" ");
 
-  return name || user?.username || user?.email || "Your profile";
+  return (
+    name ||
+    user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
+    "Your profile"
+  );
 };
 
 const AccountInformationItem = ({ icon: Icon, label, value, company }) => {
