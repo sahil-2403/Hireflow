@@ -3,6 +3,7 @@ import asyncHandler from "../utils/asyncHandler.js";
 import { verifyAccessToken } from "../utils/jwt.js";
 
 import User from "../../modules/auth/auth.model.js";
+import Recruiter from "../../modules/recruiter/recruiter.model.js";
 import { getAccessTokenCookieName } from "../../modules/auth/auth.cookie.js";
 
 const authenticate = asyncHandler(async (req, res, next) => {
@@ -32,11 +33,26 @@ const authenticate = asyncHandler(async (req, res, next) => {
     throw new ApiError(401, "This session has been revoked");
   }
 
+  let recruiterName = null;
+
+  if (user.role === "recruiter" && req.path === "/me") {
+    const recruiter = await Recruiter.findOne({ userId: user._id })
+      .select("firstName lastName")
+      .lean();
+
+    if (recruiter) {
+      recruiterName = {
+        firstName: recruiter.firstName || "",
+        lastName: recruiter.lastName || "",
+      };
+    }
+  }
+
   req.user = {
     username: user.username,
     displayName: user.displayName || null,
-    firstName: user.firstName || "",
-    lastName: user.lastName || "",
+    firstName: recruiterName?.firstName || user.firstName || "",
+    lastName: recruiterName?.lastName || user.lastName || "",
     id: user._id.toString(),
     email: user.email,
     role: user.role,
