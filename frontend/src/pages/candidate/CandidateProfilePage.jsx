@@ -268,7 +268,7 @@ const CandidateProfilePage = () => {
     } else if (profileState.status === "missing") {
       reset(getDefaultValues(null, user));
     }
-  }, [profileState.status, profileState.data, reset]);
+  }, [profileState.status, profileState.data, reset, user]);
 
   const handleRetryLoad = () => {
     setApiError("");
