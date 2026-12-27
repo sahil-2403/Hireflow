@@ -34,6 +34,9 @@ const authenticate = asyncHandler(async (req, res, next) => {
 
   req.user = {
     username: user.username,
+    displayName: user.displayName || null,
+    firstName: user.firstName || "",
+    lastName: user.lastName || "",
     id: user._id.toString(),
     email: user.email,
     role: user.role,
