@@ -41,7 +41,6 @@ const googleCredentialSchema = z
   .min(1, "Google credential is required");
 
 export const registerSchema = z.object({
-  username: usernameSchema,
   email: emailSchema,
   password: passwordSchema,
   role: publicRegistrationRoleSchema,
