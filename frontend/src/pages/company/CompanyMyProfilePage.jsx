@@ -220,7 +220,7 @@ const CompanyMyProfilePage = () => {
     } else if (profileRecord.status === "missing") {
       reset(getDefaultValues(null, user));
     }
-  }, [profileRecord.status, profileRecord.data, reset]);
+  }, [profileRecord.status, profileRecord.data, reset, user]);
 
   const handleRetryLoad = () => {
     setLoadAttempt((currentAttempt) => currentAttempt + 1);
