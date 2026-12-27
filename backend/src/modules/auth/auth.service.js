@@ -498,7 +498,10 @@ const registerWithGoogle = async ({
 
   const user = await User.create({
     username: buildGoogleUsername(googleIdentity.email, googleIdentity.googleId),
-    displayName: googleIdentity.name || "Guest",
+    displayName:
+      googleIdentity.name ||
+      [googleIdentity.firstName, googleIdentity.lastName].filter(Boolean).join(" ") ||
+      "Guest",
     firstName: googleIdentity.firstName,
     lastName: googleIdentity.lastName,
     email: googleIdentity.email,
