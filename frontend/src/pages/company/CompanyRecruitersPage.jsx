@@ -73,7 +73,15 @@ const getRecruiterName = (recruiter) => {
     .filter(Boolean)
     .join(" ");
 
-  return name || getRecruiterUsername(recruiter);
+  return (
+    name ||
+    recruiter.userId?.displayName ||
+    [recruiter.userId?.firstName, recruiter.userId?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    recruiter.userId?.firstName ||
+    "Recruiter"
+  );
 };
 
 const RecruiterStatusPill = ({ recruiter }) => {
