@@ -43,7 +43,6 @@ import isCompanyProfileMissingError from "../../utils/isCompanyProfileMissingErr
 import notify from "../../utils/notify";
 
 const defaultValues = {
-  username: "",
   email: "",
   password: "",
   firstName: "",
@@ -347,17 +346,6 @@ const CreateRecruiterCard = ({
               error={errors.jobTitle?.message}
               className="sm:col-span-2"
               {...register("jobTitle")}
-            />
-
-            <TextInput
-              id="username"
-              type="text"
-              label="Username"
-              placeholder="recruiter_one"
-              autoComplete="username"
-              hint="Only letters, numbers, and underscores are allowed."
-              error={errors.username?.message}
-              {...register("username")}
             />
 
             <TextInput
