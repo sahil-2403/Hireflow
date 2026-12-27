@@ -35,6 +35,8 @@ const buildAuthUserResponse = (user) => {
     id: user._id,
     username: user.username,
     displayName: user.displayName || null,
+    firstName: user.firstName || "",
+    lastName: user.lastName || "",
     email: user.email,
     role: user.role,
     profilePhotoUrl: user.profilePhotoUrl,
@@ -307,8 +309,24 @@ const loginWithGoogle = async ({ credential }) => {
     throw new ApiError(403, "This account has been deactivated");
   }
 
+  let shouldSaveUser = false;
+
   if (!user.displayName && googleIdentity.name) {
     user.displayName = googleIdentity.name;
+    shouldSaveUser = true;
+  }
+
+  if (!user.firstName && googleIdentity.firstName) {
+    user.firstName = googleIdentity.firstName;
+    shouldSaveUser = true;
+  }
+
+  if (!user.lastName && googleIdentity.lastName) {
+    user.lastName = googleIdentity.lastName;
+    shouldSaveUser = true;
+  }
+
+  if (shouldSaveUser) {
     await user.save();
   }
 
@@ -481,6 +499,8 @@ const registerWithGoogle = async ({
   const user = await User.create({
     username: buildGoogleUsername(googleIdentity.email, googleIdentity.googleId),
     displayName: googleIdentity.name || "Guest",
+    firstName: googleIdentity.firstName,
+    lastName: googleIdentity.lastName,
     email: googleIdentity.email,
     authProvider: AUTH_PROVIDERS.GOOGLE,
     googleId: googleIdentity.googleId,
