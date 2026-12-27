@@ -139,10 +139,6 @@ const createRecruiter = async (ownerId, recruiterData) => {
   });
 
   if (existingUser) {
-    if (existingUser.email === recruiterData.email) {
-      throw new ApiError(409, "Email already exists");
-    }
-
     throw new ApiError(409, "Email already exists");
   }
 
