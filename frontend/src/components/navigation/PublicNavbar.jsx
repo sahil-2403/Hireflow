@@ -45,9 +45,8 @@ const FOCUSABLE_SELECTOR = [
 const getDisplayName = (user) => {
   return (
     user?.displayName ||
+    [user?.firstName, user?.lastName].filter(Boolean).join(" ") ||
     user?.firstName ||
-    user?.username ||
-    user?.email ||
     "Guest"
   );
 };
