@@ -430,11 +430,11 @@ const PublicNavbar = ({ variant = "public" }) => {
           "backdrop-blur",
         ].join(" ")}
       >
-        {/* <a
-          href="#main-content"
+        <div
           className={[
-            "sr-only",
-            "f         "items-center",
+            "mx-auto flex h-14",
+            "w-full max-w-350",
+            "items-center",
             "justify-between",
             "gap-3 px-4",
             "sm:px-6",
