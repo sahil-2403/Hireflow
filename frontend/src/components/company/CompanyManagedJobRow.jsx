@@ -24,7 +24,13 @@ const CompanyManagedJobRow = ({ job, isUpdating, onToggleStatus }) => {
 
   const isOpen = job.status === "open";
 
-  const creatorName = job.createdBy?.username || job.createdBy?.email || null;
+  const creatorName =
+    job.createdBy?.displayName ||
+    [job.createdBy?.firstName, job.createdBy?.lastName]
+      .filter(Boolean)
+      .join(" ") ||
+    job.createdBy?.firstName ||
+    null;
 
   return (
     <article className="grid min-w-0 gap-5 px-4 py-5 sm:px-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(180px,0.65fr)_auto] xl:items-center">
